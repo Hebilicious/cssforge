@@ -68,19 +68,9 @@ import {
 } from "./forge.ts";
 import { type ColorFormat, diagnosticCodes } from "./lib.ts";
 import { supportedColorFormats } from "./modules/colors.ts";
-import { version } from "./version.ts";
-import {
-	syncCapabilities,
-	syncFetch,
-	syncInboxAdopt,
-	syncInboxList,
-	syncInboxOverwrite,
-	syncInboxReject,
-	syncPlan,
-	syncPush,
-	syncRemoteAdd,
-} from "./sync/capabilities.ts";
+import { syncCapabilities } from "./sync/capabilities.ts";
 import type { RemoteAdapter } from "./sync/remote.ts";
+import { version } from "./version.ts";
 
 /**
  * `createSession` opens a session on {@link cssforge}, for typed calls from
@@ -533,14 +523,6 @@ export const cssforge: App<ForgeContext> = defineApp<ForgeContext>({
 					check: cliAlias(configCheck),
 					"--watch": cliAlias(tokensBuilt),
 					mcp: cliAlias(mcpServe),
-					"remote add": cliAlias(syncRemoteAdd),
-					fetch: cliAlias(syncFetch),
-					plan: cliAlias(syncPlan),
-					push: cliAlias(syncPush),
-					inbox: cliAlias(syncInboxList),
-					"inbox adopt": cliAlias(syncInboxAdopt),
-					"inbox reject": cliAlias(syncInboxReject),
-					"inbox overwrite": cliAlias(syncInboxOverwrite),
 				},
 			},
 		},
