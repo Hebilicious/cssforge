@@ -11,8 +11,8 @@ On a terminal, each command writes text for a person. For a script, in CI or for
 (detected from variables such as `CLAUDECODE` or `CODEX_THREAD_ID`), it writes JSON on stdout.
 `--agent` writes JSON and `--human` writes text, wherever it runs (also `--output agent|human`, or `-o`). The results below are the JSON form.
 
-`build`, `generate`, `check` and `--watch` are aliases of `tokens build`, `tokens generate`,
-`config check` and `watch tokens.built`. `cssforge` alone, or with only flags, runs `build`.
+`build`, `generate`, `check`, `--watch` and `mcp` are aliases of `tokens build`, `tokens generate`,
+`config check`, `watch tokens.built` and `mcp serve`. `cssforge` alone, or with only flags, runs `build`.
 
 - `cssforge build [flags]`: write the outputs. Result: `{ files, diagnostics, dependencies }`.
 - `cssforge generate [flags]`: print one output, write nothing. Result:

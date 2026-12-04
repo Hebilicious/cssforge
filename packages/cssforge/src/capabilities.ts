@@ -1,6 +1,6 @@
 /**
  * The capabilities of the CSS Forge tools. The command line (`cssforge`), the
- * MCP server (`cssforge mcp`) and code (the `library` target) all use them, and
+ * MCP server (`cssforge mcp`, the capability `mcp.serve`) and code (the `library` target) all use them, and
  * the catalog `cssforge.acidcat.json` describes them.
  *
  * @example
@@ -25,10 +25,12 @@
  */
 
 import { resolve } from "node:path";
+import process from "node:process";
 import type {
 	App,
 	Capability,
 	Emitted,
+	EmptyInput,
 	EventDefinition,
 	Result,
 	ToJsonSchema,
@@ -41,6 +43,7 @@ import {
 	eventsFor,
 	fail,
 	ok,
+	runMcpStdio,
 } from "@acid-cat/core-ts";
 import { z } from "zod";
 import {
@@ -65,6 +68,7 @@ import {
 } from "./forge.ts";
 import { type ColorFormat, diagnosticCodes } from "./lib.ts";
 import { supportedColorFormats } from "./modules/colors.ts";
+import { version } from "./version.ts";
 
 /**
  * `createSession` opens a session on {@link cssforge}, for typed calls from
@@ -74,7 +78,7 @@ import { supportedColorFormats } from "./modules/colors.ts";
  */
 export { CallFailureError, createSession } from "@acid-cat/core-ts";
 
-/** The JSON Schema of a schema of {@link cssforge}, for the catalog and the bindings. */
+/** The JSON Schema of a schema of {@link cssforge}, for the catalog and the surfaces. */
 export const toJsonSchema: ToJsonSchema = (schema) => {
 	if (!(schema instanceof z.ZodType))
 		throw new Error("Each CSS Forge schema is a Zod schema.");
@@ -418,6 +422,38 @@ export const configCheck: Capability<
 		),
 });
 
+/**
+ * `cssforge mcp`: serve the capabilities of the target `mcp` to one agent, through standard
+ * input and output. Only the command line has it, so an agent cannot start a second server.
+ */
+export const mcpServe: Capability<
+	ForgeContext,
+	EmptyInput,
+	null,
+	Record<never, never>,
+	never,
+	"mcp.serve",
+	never
+> = capability({
+	id: "mcp.serve",
+	description:
+		"Serve the CSS Forge capabilities to an agent over MCP, through standard input and output, until the input ends.",
+	audience: ["cli"],
+	run: async (_input, { application, signal }) => {
+		// An interrupt cancels the call. Closing the input then ends the server at once,
+		// instead of when the command line runs out of time.
+		signal.addEventListener("abort", () => process.stdin.destroy(), { once: true });
+		try {
+			// Standard output carries only MCP messages from here on.
+			await runMcpStdio(application, { name: "cssforge", version, toJsonSchema });
+		} catch (error) {
+			// A destroyed input reads as a premature close.
+			if (!signal.aborted) throw error;
+		}
+		return ok(null);
+	},
+});
+
 // --- Events --------------------------------------------------------------------------------
 
 /** `cssforge --watch`: build now and after each change of the configuration. */
@@ -453,7 +489,7 @@ export const cssforge: App<ForgeContext> = defineApp<ForgeContext>({
 		"Generate CSS custom properties, JSON, TypeScript and Style Dictionary tokens from a CSS Forge configuration.",
 	targets: {
 		cli: {
-			bindings: ["cli"],
+			surfaces: ["cli"],
 			description: "The cssforge command line.",
 			cli: {
 				aliases: {
@@ -462,18 +498,19 @@ export const cssforge: App<ForgeContext> = defineApp<ForgeContext>({
 					generate: cliAlias(tokensGenerate),
 					check: cliAlias(configCheck),
 					"--watch": cliAlias(tokensBuilt),
+					mcp: cliAlias(mcpServe),
 				},
 			},
 		},
 		mcp: {
-			bindings: ["mcp"],
+			surfaces: ["mcp"],
 			description: "The MCP server of `cssforge mcp`, for agents.",
 		},
 		library: {
-			bindings: ["typescript"],
+			surfaces: ["typescript"],
 			description: "Typed calls from code, through @hebilicious/cssforge/capabilities.",
 		},
 	},
-	capabilities: [tokensBuild, tokensGenerate, configCheck],
+	capabilities: [tokensBuild, tokensGenerate, configCheck, mcpServe],
 	events: [tokensBuilt],
 });
