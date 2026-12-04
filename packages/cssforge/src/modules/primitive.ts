@@ -6,11 +6,11 @@ import {
 	validateVariableAliases,
 } from "../helpers.ts";
 import {
-	getReferencePaths,
 	getResolvedVariablesMap,
 	type Output,
-	resolveValue,
+	resolveTokenAliases,
 	type Variables,
+	withReferenceTargets,
 } from "../lib.ts";
 import type { ColorConfig } from "./colors.ts";
 import { processColors } from "./colors.ts";
@@ -140,21 +140,30 @@ export function processPrimitives(config: {
 						? pxToRem({ value: propValue, rem: settings.rem })
 						: propValue;
 
-					const resolvedValue = resolveValue({ map: resolvedMap, value: convertedValue });
-					const referencePaths = getReferencePaths({ value: convertedValue, variables });
+					const {
+						value: resolvedValue,
+						referencePaths,
+						targets,
+					} = resolveTokenAliases(convertedValue, resolvedMap, variables);
 
 					const key = `--${primitiveName}-${variantName}-${propName}`;
 					const variable = `${key}: ${resolvedValue};`;
 					cssOutput.push(variable);
-					resolveMap.set(`${moduleKey}.${primitiveName}.${variantName}.${propName}`, {
-						key,
-						value: resolvedValue,
-						variable,
-						sourcePath: `${moduleKey}.${primitiveName}.${variantName}.${propName}`,
-						...(referencePaths ? { referencePaths } : {}),
-						type: "component",
-						tier: referencePaths ? "semantic" : "primitive",
-					});
+					resolveMap.set(
+						`${moduleKey}.${primitiveName}.${variantName}.${propName}`,
+						withReferenceTargets(
+							{
+								key,
+								value: resolvedValue,
+								variable,
+								sourcePath: `${moduleKey}.${primitiveName}.${variantName}.${propName}`,
+								...(referencePaths ? { referencePaths } : {}),
+								type: "component",
+								tier: referencePaths ? "semantic" : "primitive",
+							},
+							targets,
+						),
+					);
 				}
 			} catch (error) {
 				console.error(

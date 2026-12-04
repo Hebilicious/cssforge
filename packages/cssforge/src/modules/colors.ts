@@ -16,14 +16,14 @@ import type {
 	Variables,
 } from "../lib.ts";
 import {
-	getReferencePaths,
 	getResolvedVariablesMap,
 	normalizeTokenPath,
 	type Output,
 	type ResolveMap,
 	ROOT_SCOPE,
-	resolveValue,
+	resolveTokenAliases,
 	resolveVariable,
+	withReferenceTargets,
 	withTokenScope,
 } from "../lib.ts";
 
@@ -1008,6 +1008,7 @@ interface MixContext {
 
 /** A color value as it is emitted, with its static color when one can be computed. */
 interface EmittedColor {
+	targets?: readonly (string | undefined)[];
 	value: string;
 	referencePaths?: string[];
 	color?: Color;
@@ -1130,7 +1131,7 @@ const readColorMix = (
 	return {
 		value: `color-mix(in ${space}, ${from.css}, ${other.css} ${amount}%)`,
 		...(referencePaths.length > 0
-			? { referencePaths: [...new Set(referencePaths)] }
+			? { referencePaths: [...new Set(referencePaths)], targets: referencePaths }
 			: {}),
 		...(from.color && other.color
 			? { color: mixInOklch(from.color, other.color, amount / 100) }
@@ -1314,7 +1315,7 @@ export function processColors(
 				validateName(variantId, `palette.${colorName}.${variantId}`);
 				const key = `--${moduleKey}-${colorName}-${variantId}`;
 				const path = `palette.${colorName}.${variantId}`;
-				const { value, color, referencePaths } = readPaletteVariant(
+				const { value, color, referencePaths, targets } = readPaletteVariant(
 					colorValue,
 					path,
 					mixContext,
@@ -1342,17 +1343,20 @@ export function processColors(
 				resolveMap.set(
 					`${moduleKey}.${colorName}.${variantId}`,
 					withTokenScope(
-						{
-							key,
-							value,
-							variable,
-							...(generated ? { color: generated.values } : {}),
-							...(generated?.gamutMapped ? { gamutMapped: true } : {}),
-							sourcePath: `${moduleKey}.${colorName}.${variantId}`,
-							...(referencePaths ? { referencePaths } : {}),
-							type: "color",
-							tier: referencePaths ? "semantic" : "primitive",
-						},
+						withReferenceTargets(
+							{
+								key,
+								value,
+								variable,
+								...(generated ? { color: generated.values } : {}),
+								...(generated?.gamutMapped ? { gamutMapped: true } : {}),
+								sourcePath: `${moduleKey}.${colorName}.${variantId}`,
+								...(referencePaths ? { referencePaths } : {}),
+								type: "color",
+								tier: referencePaths ? "semantic" : "primitive",
+							},
+							targets,
+						),
 						handler.scope,
 					),
 				);
@@ -1413,8 +1417,11 @@ export function processColors(
 						colors: palette,
 					});
 
-					const gradientValue = resolveValue({ map: resolvedMapForGradient, value });
-					const referencePaths = getReferencePaths({ value, variables });
+					const {
+						value: gradientValue,
+						referencePaths,
+						targets,
+					} = resolveTokenAliases(value, resolvedMapForGradient, variables);
 
 					const key = `--${moduleKey}-${gradientName}-${variantName}`;
 					const variable = `${key}: ${gradientValue};`;
@@ -1424,15 +1431,18 @@ export function processColors(
 					resolveMap.set(
 						`${moduleKey}.${gradientName}.${variantName}`,
 						withTokenScope(
-							{
-								variable,
-								key,
-								value: gradientValue,
-								sourcePath: `${moduleKey}.${gradientName}.${variantName}`,
-								...(referencePaths ? { referencePaths } : {}),
-								type: "gradient",
-								tier: referencePaths ? "semantic" : "primitive",
-							},
+							withReferenceTargets(
+								{
+									variable,
+									key,
+									value: gradientValue,
+									sourcePath: `${moduleKey}.${gradientName}.${variantName}`,
+									...(referencePaths ? { referencePaths } : {}),
+									type: "gradient",
+									tier: referencePaths ? "semantic" : "primitive",
+								},
+								targets,
+							),
 							handler.scope,
 						),
 					);
@@ -1506,13 +1516,7 @@ export function processColors(
 				const variantValue = colorInTheme.value[variantName];
 				return isColorMix(variantValue)
 					? readColorMix(variantValue, variantPath, mixContext)
-					: {
-							value: resolveValue({ map: resolvedMap, value: variantValue }),
-							referencePaths: getReferencePaths({
-								value: variantValue,
-								variables: colorInTheme.variables,
-							}),
-						};
+					: resolveTokenAliases(variantValue, resolvedMap, colorInTheme.variables);
 			};
 		};
 
@@ -1521,21 +1525,25 @@ export function processColors(
 			key: string,
 			value: string,
 			referencePaths: string[] | undefined,
+			targets: readonly (string | undefined)[] | undefined,
 			scope: string,
 		) => {
 			const variable = `${key}: ${value};`;
 			resolveMap.set(
 				path,
 				withTokenScope(
-					{
-						key,
-						value,
-						variable,
-						sourcePath: path,
-						...(referencePaths ? { referencePaths } : {}),
-						type: "color",
-						tier: referencePaths ? "semantic" : "primitive",
-					},
+					withReferenceTargets(
+						{
+							key,
+							value,
+							variable,
+							sourcePath: path,
+							...(referencePaths ? { referencePaths } : {}),
+							type: "color",
+							tier: referencePaths ? "semantic" : "primitive",
+						},
+						targets,
+					),
 					scope,
 				),
 			);
@@ -1599,6 +1607,7 @@ export function processColors(
 							key,
 							`light-dark(${lightVariant.value}, ${darkVariant.value})`,
 							references.length > 0 ? [...new Set(references)] : undefined,
+							[...(lightVariant.targets ?? []), ...(darkVariant.targets ?? [])],
 							ROOT_SCOPE,
 						),
 					);
@@ -1633,7 +1642,7 @@ export function processColors(
 					const variantNameOnly = colorInTheme.settings?.variantNameOnly ?? false;
 					const readVariant = themeColorReader(themeName, colorName, colorInTheme);
 					for (const variantName of Object.keys(colorInTheme.value)) {
-						const { value, referencePaths } = readVariant(variantName);
+						const { value, referencePaths, targets } = readVariant(variantName);
 						const key = variantNameOnly
 							? `--${variantName}`
 							: `--${moduleKey}-${themeName}-${colorName}-${variantName}`;
@@ -1643,6 +1652,7 @@ export function processColors(
 								key,
 								value,
 								referencePaths,
+								targets,
 								handler.scope,
 							),
 						);

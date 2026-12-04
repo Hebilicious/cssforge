@@ -68,6 +68,7 @@ test("resolveValue - leaves malformed var() text unchanged", () => {
 	expect(resolve("var(--bg")).toEqual("var(--bg");
 	expect(resolve("var()")).toEqual("var()");
 	expect(resolve("var(--)")).toEqual("var(--)");
+	expect(resolve("var(--bg/**/junk)")).toEqual("var(--bg/**/junk)");
 	expect(resolve("var(--bg, red")).toEqual("var(--bg, red");
 	// An unbalanced call must not rewrite references inside it.
 	expect(resolve("var(--ext, var(--surface-muted)")).toEqual(

@@ -6,6 +6,7 @@ import type {
 	TokenColorFormats,
 } from "./lib.ts";
 import {
+	getReferenceTargets,
 	getTokenScope,
 	type Output,
 	type ResolvedToken,
@@ -329,21 +330,26 @@ const createNestedStyleDictionaryObject = (
 
 const resolveTokenValue = (
 	token: ResolvedToken,
+	tokensByPath: ResolveMap,
 	tokensByCssVariable: Map<string, ResolvedToken>,
-	seen: Set<string> = new Set(),
-): string =>
-	replaceCssVariableReferences(token.value, (cssVariable, match) => {
-		if (seen.has(cssVariable)) return match;
-
-		const referencedToken = tokensByCssVariable.get(cssVariable);
-		if (!referencedToken) return match;
+	seen: ReadonlySet<string> = new Set(),
+): string => {
+	const targets = getReferenceTargets(token);
+	let referenceIndex = 0;
+	return replaceCssVariableReferences(token.value, (cssVariable, match) => {
+		const path = targets?.[referenceIndex++];
+		const referencedToken =
+			(path && tokensByPath.get(path)) || tokensByCssVariable.get(cssVariable);
+		if (!referencedToken || seen.has(referencedToken.sourcePath)) return match;
 
 		return resolveTokenValue(
 			referencedToken,
+			tokensByPath,
 			tokensByCssVariable,
-			new Set([...seen, cssVariable]),
+			new Set([...seen, referencedToken.sourcePath]),
 		);
 	});
+};
 
 const tokenLeafName = (sourcePath: string) =>
 	sourcePath.replaceAll("@", ".").split(".").at(-1)?.toLowerCase() ?? "";
@@ -475,7 +481,7 @@ export function generateStyleDictionaryJSON(
 	});
 
 	const styleDictionaryValues = outputTokens.reduce((acc, { outputPath, token }) => {
-		const resolvedValue = resolveTokenValue(token, tokensByCssVariable);
+		const resolvedValue = resolveTokenValue(token, resolveMap, tokensByCssVariable);
 		const cssVariableReference = `var(${token.key})`;
 		const referencePaths = token.referencePaths?.map(toStyleDictionaryPath);
 		const tier = token.tier ?? (referencePaths?.length ? "semantic" : "primitive");
