@@ -122,6 +122,19 @@ export const withTokenScope = <T extends ResolvedToken>(
  */
 export type ResolveMap = Map<string, ResolvedToken>;
 
+// Each slot follows the parser's callback order, including native CSS references.
+const referenceTargets = new WeakMap<ResolvedToken, readonly (string | undefined)[]>();
+
+export function withReferenceTargets<T extends ResolvedToken>(
+	token: T,
+	targets: readonly (string | undefined)[] | undefined,
+): T {
+	if (targets?.some(Boolean)) referenceTargets.set(token, targets);
+	return token;
+}
+
+export const getReferenceTargets = (token: ResolvedToken) => referenceTargets.get(token);
+
 /** Every {@link DiagnosticCode}, for the schema of a report. */
 export const diagnosticCodes = [
 	"typography-static-scale",
@@ -193,6 +206,13 @@ const findClosingParen = (value: string, openParenIndex: number): number => {
 			continue;
 		}
 
+		if (value.startsWith("/*", index)) {
+			const end = value.indexOf("*/", index + 2);
+			if (end === -1) return -1;
+			index = end + 1;
+			continue;
+		}
+
 		if (character === "(") depth += 1;
 		else if (character === ")") {
 			depth -= 1;
@@ -255,7 +275,7 @@ const skipTrivia = (value: string, start: number, end: number): number => {
  * Rewrites CSS custom-property references using the canonical CSSForge parser.
  *
  * The replacer receives the custom property name, the full `var(...)` match,
- * and its index, and must return the replacement for that whole match. `match`
+ * and the name offset within the match, and returns the replacement for that match. `match`
  * arrives nested-resolved, so `resolveValue` can substitute only the name token
  * and keep a fallback intact. Malformed, unbalanced, unnamed, and quoted `var(`
  * text keeps its original value and is never reported to the replacer; unmapped
@@ -263,7 +283,7 @@ const skipTrivia = (value: string, start: number, end: number): number => {
  */
 export const replaceCssVariableReferences = (
 	value: string,
-	replacer: (cssVariable: string, match: string, index: number) => string,
+	replacer: (cssVariable: string, match: string, nameOffset: number) => string,
 ): string => {
 	let result = "";
 	let cursor = 0;
@@ -312,7 +332,9 @@ export const replaceCssVariableReferences = (
 
 		const nameOffset = openParenIndex + 1;
 		const nameStart = skipTrivia(value, nameOffset, closeParenIndex);
-		const nameMatch = /^(--[^\s(),"']+)/.exec(value.slice(nameStart, closeParenIndex));
+		const nameMatch = /^(--(?:(?!\/\*)[^\s(),"'])+)/.exec(
+			value.slice(nameStart, closeParenIndex),
+		);
 		const cssVariable = nameMatch?.[1];
 
 		if (cssVariable && cssVariableNamePattern.test(cssVariable)) {
@@ -323,7 +345,7 @@ export const replaceCssVariableReferences = (
 			result += replacer(
 				cssVariable,
 				value.slice(index, nameEnd) + replaceCssVariableReferences(closed, replacer),
-				index,
+				nameStart - index,
 			);
 			cursor = closeParenIndex + 1;
 		}
@@ -534,10 +556,46 @@ export const getReferencePaths = ({
 export const resolveValue = ({
 	map,
 	value,
+	onReference,
 }: {
 	map: Map<string, string>;
 	value: string;
+	onReference?: (name: string) => void;
 }) =>
-	replaceCssVariableReferences(value, (cssVariable, match) =>
-		match.replace(cssVariable, map.get(cssVariable) ?? cssVariable),
-	);
+	replaceCssVariableReferences(value, (cssVariable, match, nameOffset) => {
+		onReference?.(cssVariable.slice(2));
+		const replacement = map.get(cssVariable);
+		if (replacement === undefined) return match;
+		return (
+			match.slice(0, nameOffset) +
+			replacement +
+			match.slice(nameOffset + cssVariable.length)
+		);
+	});
+
+/** Resolves authored aliases and preserves the explicit source of each reference. */
+export function resolveTokenAliases(
+	value: string,
+	map: Map<string, string>,
+	variables: Variables | undefined,
+) {
+	const targets: (string | undefined)[] = [];
+	const referencePaths = new Set<string>();
+	const resolved = resolveValue({
+		map,
+		value,
+		onReference(name) {
+			const path =
+				variables && Object.hasOwn(variables, name)
+					? normalizeTokenPath(variables[name])
+					: undefined;
+			targets.push(path);
+			if (path) referencePaths.add(path);
+		},
+	});
+	return {
+		value: resolved,
+		referencePaths: referencePaths.size ? [...referencePaths] : undefined,
+		targets,
+	};
+}
