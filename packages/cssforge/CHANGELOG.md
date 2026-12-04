@@ -1,5 +1,11 @@
 # @hebilicious/cssforge
 
+## 0.11.2
+
+### Patch Changes
+
+- ad7df1f: Preserve comments when substituting CSS variable aliases. Resolve explicit token references in Style Dictionary exports by their configuration path, including when themes share a CSS variable name.
+
 ## 0.11.1
 
 ### Patch Changes
