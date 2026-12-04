@@ -166,3 +166,31 @@ test("mcp - cssforge mcp serves the capabilities as tools", async () => {
 		child.kill();
 	}
 }, 30_000);
+
+test("mcp - an interrupt stops cssforge mcp at once", async () => {
+	const { child, nextLine, exited } = startCli(["mcp"]);
+
+	try {
+		child.stdin.write(
+			`${JSON.stringify({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "initialize",
+				params: {
+					protocolVersion: "2025-06-18",
+					capabilities: {},
+					clientInfo: { name: "cssforge-test", version: "1.0.0" },
+				},
+			})}\n`,
+		);
+		expect((await nextLine()).id).toEqual(1);
+
+		const interrupted = performance.now();
+		child.kill("SIGINT");
+		expect(await exited).toEqual(130);
+		// The command line forces an exit one second after an interrupt; the server ends before.
+		expect(performance.now() - interrupted).toBeLessThan(900);
+	} finally {
+		child.kill();
+	}
+}, 30_000);

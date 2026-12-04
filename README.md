@@ -2030,8 +2030,8 @@ cssforge list
 cssforge build --agent
 ```
 
-`build`, `generate`, `check` and `--watch` are short names for the commands `tokens build`,
-`tokens generate`, `config check` and `watch tokens.built`. `--watch` comes before the other
+`build`, `generate`, `check`, `--watch` and `mcp` are short names for the commands `tokens build`,
+`tokens generate`, `config check`, `watch tokens.built` and `mcp serve`. `--watch` comes before the other
 flags: `cssforge --watch --mode css`.
 
 | Command | JSON result on stdout |
@@ -2040,6 +2040,7 @@ flags: `cssforge --watch --mode css`.
 | `generate` | `{ format, content, diagnostics, dependencies }` |
 | `check` | `{ diagnostics, dependencies }` |
 | `--watch` | One line per build: `{ data: { ok: true, files, … } }`, or `{ data: { ok: false, failure } }` |
+| `mcp` | MCP messages only, until standard input ends. See [Agentic usage](#agentic-usage) |
 
 Build warnings, such as a fluid type step below the legibility floor, are the `diagnostics` of
 the result. They do not fail the build: the outputs are still written and the exit code stays
