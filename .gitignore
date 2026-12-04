@@ -10,3 +10,5 @@ convert.ts
 TODO.md
 .worktrees
 .artifact-build-*
+
+/.tmp/oracle-reports/

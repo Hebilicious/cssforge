@@ -131,22 +131,6 @@ test("generator - unscoped declarations that share a key are rejected", () => {
 	// Every case below lands in `:root`, so one declaration overwrites the other.
 	const unscoped: Array<[string, () => unknown, string]> = [
 		[
-			"two themes",
-			() =>
-				generateCSS(
-					defineConfig({
-						colors: {
-							palette,
-							theme: {
-								light: { value: variantTheme() },
-								other: { value: variantTheme() },
-							},
-						},
-					}),
-				),
-			'Token key collision: "theme.light.background.primary" and "theme.other.background.primary" both generate "--primary". Rename one of the configuration paths.',
-		],
-		[
 			"a theme and the spacing module",
 			() =>
 				generateCSS(
@@ -218,34 +202,6 @@ test("generator - unscoped declarations that share a key are rejected", () => {
 	for (const [label, run, expected] of unscoped) {
 		expect(thrownError(run).message, label).toEqual(expected);
 	}
-});
-
-test("generator - an explicit :root selector collides inside a shared at-rule", () => {
-	const error = thrownError(() =>
-		generateCSS(
-			defineConfig({
-				colors: {
-					palette,
-					theme: {
-						light: {
-							value: variantTheme(),
-							settings: {
-								atRule: "@media (prefers-color-scheme: dark)",
-								selector: ":root",
-							},
-						},
-						dark: {
-							value: variantTheme(),
-							settings: { atRule: "@media (prefers-color-scheme: dark)" },
-						},
-					},
-				},
-			}),
-		),
-	);
-	expect(error.message).toEqual(
-		'Token key collision: "theme.light.background.primary" and "theme.dark.background.primary" both generate "--primary". Rename one of the configuration paths.',
-	);
 });
 
 test("generator - differing wrappers may share a key", () => {

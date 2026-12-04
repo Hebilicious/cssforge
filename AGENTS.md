@@ -61,6 +61,21 @@ standard library or writing code from first principles.
 - Before handing off implementation, test, build, or tooling changes, use `$code-review`.
   Documentation and agent-instruction changes require it only when explicitly requested.
 
+## Oracle tests
+
+Run `moon run cssforge:oracles` when changing behavior covered by an oracle. The
+[contributor guide](packages/cssforge/oracles/README.md) explains the reports and replay.
+Agree on new or changed laws with a maintainer. Reproduce defects against the
+public API and make the oracle fail on unchanged production before fixing it.
+
+Read the relevant installed guide in full before oracle work. The paths are
+relative to the repository root:
+
+- Exploring behavior or proposing laws: `packages/cssforge/node_modules/@tanstack/oracles/skills/oracles-explore/SKILL.md`
+- Writing or changing oracles or their owned production code: `packages/cssforge/node_modules/@tanstack/oracles/skills/oracles-design/SKILL.md`
+- Reviewing or evaluating a review: use `oracles-review` or `oracles-evaluate-review` under the same `skills/` directory.
+- Changing setup or upgrading the dependency: use `oracles-setup` under the same `skills/` directory.
+
 ## Library architecture
 
 - Keep token transformation, validation, normalization, and generation in framework-neutral
