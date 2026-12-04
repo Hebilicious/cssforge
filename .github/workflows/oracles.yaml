@@ -1,0 +1,42 @@
+name: Oracles
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  oracle-laws:
+    name: Oracle laws
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up toolchain
+        uses: moonrepo/setup-toolchain@v0
+        with:
+          moon-version: "2.6.5"
+          auto-install: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check oracle laws
+        run: moon exec --ignore-ci-checks cssforge:oracles
+
+      - name: Upload gap report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-gap-report
+          include-hidden-files: true
+          path: |
+            .tmp/oracle-reports/**/summary.md
+            .tmp/oracle-reports/**/results.json
+            .tmp/oracle-reports/**/test-output.log
+            .tmp/oracle-reports/**/error.log
+            .tmp/oracle-reports/**/stream.log

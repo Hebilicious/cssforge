@@ -7,8 +7,10 @@
 	"include": [
 		"src/**/*.ts",
 		"tests/**/*.ts",
+		"oracles/**/*.ts",
 		"scripts/**/*.ts",
 		"vitest.config.ts",
+		"vitest.oracles.config.ts",
 		"tsup.config.ts"
 	]
 }

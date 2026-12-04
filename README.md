@@ -89,6 +89,9 @@ moon run cssforge:jsr-dry-run
 `cssforge:smoke-test` packs the package and installs that tarball in clean npm and pnpm
 projects, and `cssforge:jsr-smoke` runs the JSR entry points with Node.
 
+Use `moon run cssforge:oracles` to check generated token behavior with the
+[oracle tests](https://github.com/Hebilicious/cssforge/blob/main/packages/cssforge/oracles/README.md).
+
 ## Quick Start
 
 1. Create a configuration file (`cssforge.config.ts`):

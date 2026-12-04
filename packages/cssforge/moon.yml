@@ -43,10 +43,13 @@ tasks:
       - "check"
       - "src"
       - "tests"
+      - "oracles"
       - "scripts"
       - "package.json"
       - "tsconfig.json"
       - "vitest.config.ts"
+      - "vitest.oracles.config.ts"
+      - "eslint.oracles.config.mjs"
       - "tsup.config.ts"
       - "jsr.json"
       - "--linter-enabled=false"
@@ -55,10 +58,13 @@ tasks:
     inputs:
       - "src/**/*"
       - "tests/**/*"
+      - "oracles/**/*"
       - "scripts/**/*"
       - "package.json"
       - "tsconfig.json"
       - "vitest.config.ts"
+      - "vitest.oracles.config.ts"
+      - "eslint.oracles.config.mjs"
       - "tsup.config.ts"
       - "jsr.json"
       - "src/version.ts"
@@ -71,10 +77,13 @@ tasks:
       - "check"
       - "src"
       - "tests"
+      - "oracles"
       - "scripts"
       - "package.json"
       - "tsconfig.json"
       - "vitest.config.ts"
+      - "vitest.oracles.config.ts"
+      - "eslint.oracles.config.mjs"
       - "tsup.config.ts"
       - "jsr.json"
       - "--linter-enabled=false"
@@ -89,6 +98,7 @@ tasks:
       - "check"
       - "src"
       - "tests"
+      - "oracles"
       - "scripts"
       - "--formatter-enabled=false"
       - "--assist-enabled=true"
@@ -96,6 +106,7 @@ tasks:
     inputs:
       - "src/**/*"
       - "tests/**/*"
+      - "oracles/**/*"
       - "scripts/**/*"
       - "/biome.json"
     options:
@@ -111,6 +122,8 @@ tasks:
     inputs:
       - "src/**/*"
       - "tests/**/*"
+      - "oracles/**/*"
+      - "vitest.oracles.config.ts"
       - "scripts/**/*"
       - "tsconfig.json"
       - "/tsconfig.base.json"
@@ -143,6 +156,32 @@ tasks:
       - "/tsconfig.base.json"
     options:
       runInCI: "always"
+  oracle-lint:
+    command: "eslint"
+    args: ["--config", "eslint.oracles.config.mjs", "oracles", "src"]
+    inputs:
+      - "oracles/**/*"
+      - "src/**/*"
+      - "eslint.oracles.config.mjs"
+      - "package.json"
+      - "/pnpm-lock.yaml"
+    options:
+      runInCI: false
+  oracles:
+    command: "node"
+    args: ["./scripts/check-oracles.ts"]
+    deps: ["~:oracle-lint", "~:typecheck"]
+    inputs:
+      - "oracles/**/*"
+      - "src/**/*"
+      - "scripts/check-oracles.ts"
+      - "vitest.oracles.config.ts"
+      - "package.json"
+      - "/pnpm-lock.yaml"
+    options:
+      # The Oracles workflow runs this explicitly so it can upload each report.
+      runInCI: false
+      cache: false
   test-watch:
     command: "vitest"
     options:
