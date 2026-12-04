@@ -12,7 +12,9 @@ expected results. The gap check makes small changes to copies of the source
 and reports which changes the oracles detect.
 
 Open the printed `summary.md` for failing laws, shrunk inputs, replay commands,
-and gaps. Each run writes to a new directory under `.tmp/oracle-reports/`. In
+and gaps. The replay paths are relative to `packages/cssforge`. Rerun the Moon
+task from the workspace root to verify a fix with the same seed. Each run
+writes to a new directory under `.tmp/oracle-reports/`. In
 GitHub Actions, download the `oracle-gap-report` artifact. A failed or
 nondeterministic baseline fails the job. The mutation gaps appear in the
 report for review.
