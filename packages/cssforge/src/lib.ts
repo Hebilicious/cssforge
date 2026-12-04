@@ -339,6 +339,11 @@ export const replaceCssVariableReferences = (
 
 		if (cssVariable && cssVariableNamePattern.test(cssVariable)) {
 			const nameEnd = nameStart + cssVariable.length;
+			const delimiter = skipTrivia(value, nameEnd, closeParenIndex);
+			if (delimiter !== closeParenIndex && value[delimiter] !== ",") {
+				index = closeParenIndex + 1;
+				continue;
+			}
 			const closed = value.slice(nameEnd, closeParenIndex + 1);
 
 			result += value.slice(cursor, index);

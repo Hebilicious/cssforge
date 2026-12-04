@@ -1,7 +1,7 @@
 /**
  * This oracle owns the agreement between a Style Dictionary token's explicit
  * source path and its resolved value. It observes both value modes at
- * `generateStyleDictionaryJSON` and covers the resolution in src/generator.ts.
+ * `generateStyleDictionaryJSON` and covers src/generator.ts#resolveTokenValue and the alias targets recorded in src/lib.ts.
  *
  * ```ts
  * generateStyleDictionaryJSON(config) // → red for a token referencing theme.light.ink.accent
@@ -52,7 +52,11 @@ interface Token {
 
 oracleProperty({
 	id: "style-dictionary-scoped-source",
-	owns: ["src/generator.ts#generateStyleDictionaryJSON"],
+	owns: [
+		"src/generator.ts#resolveTokenValue",
+		"src/lib.ts#resolveTokenAliases",
+		"src/lib.ts#withReferenceTargets",
+	],
 	law: {
 		statement:
 			"For every generated explicit reference to a scoped theme token with a literal value, both modes retain that path and report its literal as the resolved value.",
