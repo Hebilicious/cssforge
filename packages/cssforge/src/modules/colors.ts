@@ -1264,7 +1264,7 @@ export function processColors(
 	}
 
 	// A config without a palette generates the same CSS as one with an empty palette.
-	const paletteConfig = colors.palette ?? { value: {} };
+	const paletteConfig = colors.palette === undefined ? { value: {} } : colors.palette;
 	const paletteSettings = readColorFormatSettings(
 		paletteConfig,
 		paletteConfig.settings,
