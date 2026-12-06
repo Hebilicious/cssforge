@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { defineConfig, processColors } from "../src/mod.ts";
+import { defineConfig, generateCSS, processColors } from "../src/mod.ts";
 import { combine, getLines } from "./helpers.ts";
 
 test("processColors - converts hex to oklch", () => {
@@ -711,4 +711,38 @@ test("processColors - achromatic colors emit hue as none", () => {
 	).toBeTruthy();
 
 	expect(combined).toMatchSnapshot();
+});
+
+test("colors without a palette generate the same CSS as with an empty palette", () => {
+	const scheme = (background: string) => ({
+		value: { site: { value: { background }, settings: { variantNameOnly: true } } },
+	});
+	const withoutPalette = {
+		"a light-dark theme": {
+			theme: {
+				value: { light: scheme("#ffffff"), dark: scheme("#0d1117") },
+				settings: { lightDark: { light: "light", dark: "dark" } },
+			},
+		},
+		"a theme without settings": { theme: { value: { light: scheme("#ffffff") } } },
+		"a shorthand theme": { theme: { light: scheme("#ffffff") } },
+		"gradients only": {
+			gradients: {
+				value: { sky: { value: { day: { value: "linear-gradient(white, blue)" } } } },
+			},
+		},
+	};
+
+	for (const [name, colors] of Object.entries(withoutPalette)) {
+		const expected = generateCSS(
+			defineConfig({ colors: { palette: { value: {} }, ...colors } }),
+		);
+		expect(generateCSS(defineConfig({ colors })), name).toBe(expected);
+	}
+
+	const lightDarkCSS = generateCSS(
+		defineConfig({ colors: withoutPalette["a light-dark theme"] }),
+	);
+	expect(lightDarkCSS).toContain("color-scheme: light dark;");
+	expect(lightDarkCSS).toContain("--background: light-dark(#ffffff, #0d1117);");
 });
