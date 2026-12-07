@@ -273,9 +273,9 @@ export interface ColorThemesSettings {
  */
 export interface ColorConfig {
 	/**
-	 * The color palette.
+	 * The color palette. A config may omit it and define only gradients or themes.
 	 */
-	palette: {
+	palette?: {
 		value: ColorPalette;
 		/**
 		 * Settings shared by every palette color. A color's own settings take
@@ -1263,14 +1263,16 @@ export function processColors(
 		};
 	}
 
+	// A config without a palette generates the same CSS as one with an empty palette.
+	const paletteConfig = colors.palette === undefined ? { value: {} } : colors.palette;
 	const paletteSettings = readColorFormatSettings(
-		colors.palette,
-		colors.palette.settings,
+		paletteConfig,
+		paletteConfig.settings,
 		"palette",
 		paletteSettingsKeys,
 	);
 
-	for (const [colorName, colorConfig] of Object.entries(colors.palette.value)) {
+	for (const [colorName, colorConfig] of Object.entries(paletteConfig.value)) {
 		validateName(colorName, `palette.${colorName}`);
 
 		const normalizedColorConfig = getPaletteColorConfig(colorConfig);
