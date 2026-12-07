@@ -1,5 +1,11 @@
 # @hebilicious/cssforge
 
+## 0.12.1
+
+### Patch Changes
+
+- 170e856: Generate colors that have a theme or gradients but no palette. Such a config failed with "Cannot read properties of undefined (reading 'settings')"; it now generates the same CSS as with an empty palette.
+
 ## 0.12.0
 
 ### Minor Changes
