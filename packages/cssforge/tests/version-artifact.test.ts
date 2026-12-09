@@ -287,6 +287,31 @@ test("cli - a packed artifact reports the version its manifest declares", async 
 	}
 }, 240_000);
 
+const resolveKazix = (): string => {
+	const protoBin = spawnSync("proto", ["bin", "kazix"], {
+		cwd: workspaceRoot,
+		encoding: "utf8",
+		env: childEnv,
+	});
+	if (protoBin.status === 0) {
+		for (const line of protoBin.stdout.trim().split("\n").reverse()) {
+			const trimmed = line.trim();
+			if (!trimmed) continue;
+			if (trimmed.startsWith("{")) {
+				try {
+					const parsed = JSON.parse(trimmed) as { message?: string };
+					if (parsed.message && existsSync(parsed.message)) return parsed.message;
+				} catch {
+					// Ignore non-JSON status lines from proto output.
+				}
+			} else if (existsSync(trimmed)) {
+				return trimmed;
+			}
+		}
+	}
+	return "kazix";
+};
+
 test("cli - rejects metadata that disagrees with the package version", async () => {
 	const workDir = await mkdtemp(join(tmpdir(), "cssforge-version-check-"));
 	const workspace = join(workDir, "workspace");
@@ -295,8 +320,9 @@ test("cli - rejects metadata that disagrees with the package version", async () 
 		copyWorkspace(workspace);
 		assertSucceeded(run("git", ["init"], workspace), "git init in the fixture copy");
 
+		const kazixBin = resolveKazix();
 		const packageDir = join(workspace, "packages/cssforge");
-		const check = () => run("kazix", ["versions", "check"], workspace);
+		const check = () => run(kazixBin, ["versions", "check"], workspace);
 
 		assertSucceeded(check(), "version check on consistent metadata");
 

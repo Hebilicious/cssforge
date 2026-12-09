@@ -27,8 +27,9 @@ export PATH="$PROTO_HOME/bin:$PROTO_HOME/shims:$PATH"
 if ! command -v proto >/dev/null 2>&1; then
   curl --fail --location --silent --show-error \
     https://moonrepo.dev/install/proto.sh \
-    | bash -s -- 0.55.2 --no-modify-profile --no-modify-path --yes
+    | bash -s -- 0.64.0 --no-modify-profile --no-modify-path --yes
 fi
 
+proto trust --yes
 proto install --yes
 moon exec --ci false --ignore-ci-checks --force "$cloudflare_task" "$@"
