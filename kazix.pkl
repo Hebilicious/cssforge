@@ -1,0 +1,62 @@
+amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.1.1#/Kazix.pkl"
+
+base = "origin/main"
+
+packages {
+  ["cssforge"] = (module.npmPackage("packages/cssforge")) {
+    version {
+      bump = "release"
+      files {
+        new JsonVersionFile {
+          path = "packages/cssforge/package.json"
+          key = "version"
+        }
+        new JsonVersionFile {
+          path = "packages/cssforge/jsr.json"
+          key = "version"
+        }
+        new PatternVersionFile {
+          path = "packages/cssforge/src/version.ts"
+          pattern = #"export const version = "(?<version>[^"]+)""#
+        }
+      }
+    }
+  }
+  ["unplugin"] = (module.npmPackage("packages/unplugin")) {
+    dependsOn { "cssforge" }
+  }
+  ["tooling"] = module.toolingPackage(new Listing {
+    ".agents/**"
+    ".claude/**"
+    ".github/**"
+    ".moon/**"
+    ".vscode/**"
+    "example/**"
+    "packages/docs/**"
+    "skills/**"
+    "*.md"
+    "LICENSE"
+    "biome.json"
+    "moon.yml"
+    "package.json"
+    "pnpm-lock.yaml"
+    "pnpm-workspace.yaml"
+    "tsconfig.json"
+    "tsconfig.base.json"
+    ".gitignore"
+    ".prototools"
+  })
+}
+
+release {
+  mode = "deterministic"
+}
+
+app {
+  enabled = true
+  webhookReleasePr = false
+  oidcToken = true
+  allowedWorkflows {
+    ".github/workflows/release.yaml"
+  }
+}

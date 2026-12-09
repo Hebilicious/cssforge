@@ -39,7 +39,7 @@ standard library or writing code from first principles.
   pull request that a human has not reviewed, and never merge one because the work looks
   finished or the checks are green. Merging needs an explicit instruction from the user for
   that specific pull request, and opening a pull request is not that instruction.
-- An authorized pull request authorizes its release: merge the changesets release pull request
+- An authorized pull request authorizes its release: merge the Kazix release pull request
   the workflow opens for it once it is mergeable. That branch never gets a green CI gate, so
   waiting for one deadlocks the release.
 - Each session owns its own branch. Do not push to, rebase or merge a branch that another

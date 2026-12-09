@@ -1,15 +1,26 @@
 $schema: "https://moonrepo.dev/schemas/project.json"
 
-language: "bash"
+language: "unknown"
 layer: "tool"
 
 tasks:
-  changeset:
-    command: "npx"
-    args: ["changeset"]
+  note:
+    command: "kazix"
+    args: ["notes", "add"]
     options:
       runInCI: false
-  version:
-    script: "npx changeset version && node packages/cssforge/scripts/version.ts"
+  pending:
+    command: "kazix"
+    args: ["notes", "pending"]
+    options:
+      runInCI: false
+  plan:
+    command: "kazix"
+    args: ["release", "plan"]
+    options:
+      runInCI: false
+  versions-check:
+    command: "kazix"
+    args: ["versions", "check"]
     options:
       runInCI: false

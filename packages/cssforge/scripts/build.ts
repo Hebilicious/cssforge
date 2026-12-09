@@ -8,11 +8,11 @@
  * while `cssforge:version-check` was reading it and a drifting commit would be
  * accepted or rejected depending on scheduling.
  *
- * Building from the committed generated module removes that race. A release
- * always regenerates the metadata first (`moon run root:version`, which runs
- * `changeset version` and `cssforge:version-sync`), so what the build reads is
- * what the release published. `moon run cssforge:version-check` fails loudly
- * when the committed metadata disagrees, instead of a build silently fixing it.
+ * Building from the committed generated module removes that race. Kazix
+ * updates `src/version.ts`, `jsr.json`, and `package.json` together during
+ * release preparation, so what the build reads is what the release published.
+ * `moon run cssforge:version-check` fails loudly when the committed metadata
+ * disagrees, instead of a build silently fixing it.
  *
  * `--out-dir` is forwarded to tsup so a caller that must not touch the declared
  * `dist` output (a test, for example) can build somewhere else.
