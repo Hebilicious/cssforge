@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -96,6 +96,8 @@ const copyWorkspace = (destination: string): void => {
 		"pnpm-workspace.yaml",
 		"pnpm-lock.yaml",
 		"moon.yml",
+		"kazix.pkl",
+		".kazix",
 		"tsconfig.base.json",
 		"README.md",
 		"CHANGELOG.md",
@@ -180,13 +182,25 @@ test("cli - a packed artifact reports the version its manifest declares", async 
 			"the copied workspace must not carry node_modules",
 		).toBeTruthy();
 
-		// Write the fixture release version into the copy's metadata. This is
-		// what `changeset version` does to the real workspace, so the generated
-		// module and jsr.json are the ones that must be produced for the build.
+		// Write the fixture release version into the copy's metadata across every
+		// manifest and module that `kazix` keeps in sync before building.
 		const fixtureManifest = join(workspace, "packages/cssforge/package.json");
+		const fixtureJsr = join(workspace, "packages/cssforge/jsr.json");
+		const fixtureVersionModule = join(workspace, "packages/cssforge/src/version.ts");
 		writeFileSync(
 			fixtureManifest,
 			withVersion(readFileSync(fixtureManifest, "utf8"), fixtureVersion),
+		);
+		writeFileSync(
+			fixtureJsr,
+			withVersion(readFileSync(fixtureJsr, "utf8"), fixtureVersion),
+		);
+		writeFileSync(
+			fixtureVersionModule,
+			readFileSync(fixtureVersionModule, "utf8").replace(
+				/export const version = "[^"]+";/,
+				`export const version = ${JSON.stringify(fixtureVersion)};`,
+			),
 		);
 		writeFileSync(
 			join(workspace, "packages/cssforge/CHANGELOG.md"),
@@ -196,10 +210,6 @@ test("cli - a packed artifact reports the version its manifest declares", async 
 		assertSucceeded(
 			run("pnpm", ["install", "--ignore-scripts"], workspace),
 			"pnpm install in the fixture copy",
-		);
-		assertSucceeded(
-			run("node", ["packages/cssforge/scripts/version.ts"], workspace),
-			"version sync in the fixture copy",
 		);
 		assertSucceeded(
 			run("pnpm", ["exec", "tsup"], join(workspace, "packages/cssforge")),
@@ -277,37 +287,72 @@ test("cli - a packed artifact reports the version its manifest declares", async 
 	}
 }, 240_000);
 
+const resolveProtoBin = (tool: string, fallback: string): string => {
+	const protoBin = spawnSync("proto", ["bin", tool], {
+		cwd: workspaceRoot,
+		encoding: "utf8",
+		env: childEnv,
+	});
+	if (protoBin.status === 0) {
+		for (const line of protoBin.stdout.trim().split("\n").reverse()) {
+			const trimmed = line.trim();
+			if (!trimmed) continue;
+			if (trimmed.startsWith("{")) {
+				try {
+					const parsed = JSON.parse(trimmed) as { message?: string };
+					if (parsed.message && existsSync(parsed.message)) return parsed.message;
+				} catch {
+					// Ignore non-JSON status lines from proto output.
+				}
+			} else if (existsSync(trimmed)) {
+				return trimmed;
+			}
+		}
+	}
+	return fallback;
+};
+
 test("cli - rejects metadata that disagrees with the package version", async () => {
 	const workDir = await mkdtemp(join(tmpdir(), "cssforge-version-check-"));
 	const workspace = join(workDir, "workspace");
 
 	try {
 		copyWorkspace(workspace);
-		const packageDir = join(workspace, "packages/cssforge");
-		const check = () => run("node", ["scripts/version.ts", "--check"], packageDir);
-		const sync = () => run("node", ["scripts/version.ts"], packageDir);
+		assertSucceeded(run("git", ["init"], workspace), "git init in the fixture copy");
 
-		assertSucceeded(sync(), "version sync in the fixture copy");
+		const kazixBin = resolveProtoBin("kazix", "kazix");
+		const pklBin = resolveProtoBin("pkl", "pkl");
+		const binDirs = [pklBin, kazixBin]
+			.filter((bin) => bin.includes("/"))
+			.map((bin) => dirname(bin));
+		const checkEnv: NodeJS.ProcessEnv =
+			binDirs.length > 0
+				? {
+						...childEnv,
+						PATH: [...binDirs, childEnv.PATH ?? ""].filter(Boolean).join(delimiter),
+					}
+				: childEnv;
+		const packageDir = join(workspace, "packages/cssforge");
+		const check = () => run(kazixBin, ["versions", "check"], workspace, checkEnv);
+
 		assertSucceeded(check(), "version check on consistent metadata");
 
 		const jsrPath = join(packageDir, "jsr.json");
-		writeFileSync(jsrPath, withVersion(readFileSync(jsrPath, "utf8"), "0.9.9"));
+		const originalJsr = readFileSync(jsrPath, "utf8");
+		writeFileSync(jsrPath, withVersion(originalJsr, "0.9.9"));
 
-		// The gate must observe drift rather than repair it, so it is never
-		// allowed to run the writing mode first.
 		const rejected = check();
 		expect(
 			rejected.status !== 0,
 			"the consistency check accepted a jsr.json that disagrees with package.json",
 		).toBeTruthy();
 		expect(
-			`${rejected.stderr}${rejected.stdout}`.includes("jsr.json declares 0.9.9"),
-			`the consistency check did not explain the disagreement: ${rejected.stderr}`,
+			`${rejected.stderr}${rejected.stdout}`.includes("0.9.9"),
+			`the consistency check did not explain the jsr.json disagreement: ${rejected.stderr}${rejected.stdout}`,
 		).toBeTruthy();
 
-		// The generated module is the channel JSR publishes, so drift there must
-		// be rejected too.
-		assertSucceeded(sync(), "version sync after the jsr.json edit");
+		// Restore jsr.json so src/version.ts drift is isolated cleanly.
+		writeFileSync(jsrPath, originalJsr);
 		const generatedPath = join(packageDir, "src/version.ts");
 		writeFileSync(
 			generatedPath,
@@ -322,29 +367,8 @@ test("cli - rejects metadata that disagrees with the package version", async () 
 			"the consistency check accepted a generated module that disagrees with package.json",
 		).toBeTruthy();
 		expect(
-			`${staleGenerated.stderr}${staleGenerated.stdout}`.includes(
-				"src/version.ts declares 9.9.9",
-			),
-			`the consistency check did not explain the generated-module drift: ${staleGenerated.stderr}`,
-		).toBeTruthy();
-
-		// The published tarball ships this changelog, so a release without a
-		// matching entry must not pass.
-		assertSucceeded(sync(), "version sync after the generated-module edit");
-		const changelogPath = join(packageDir, "CHANGELOG.md");
-		const changelog = readFileSync(changelogPath, "utf8");
-		writeFileSync(
-			changelogPath,
-			changelog.replace(/^## .+$/m, "## 0.0.0-no-entry-for-this-version"),
-		);
-		const missingEntry = check();
-		expect(
-			missingEntry.status !== 0,
-			"the consistency check accepted a release with no matching changelog entry",
-		).toBeTruthy();
-		expect(
-			`${missingEntry.stderr}${missingEntry.stdout}`.includes('has no "## '),
-			`the consistency check did not explain the changelog drift: ${missingEntry.stderr}`,
+			`${staleGenerated.stderr}${staleGenerated.stdout}`.includes("9.9.9"),
+			`the consistency check did not explain the generated-module drift: ${staleGenerated.stderr}${staleGenerated.stdout}`,
 		).toBeTruthy();
 	} finally {
 		await rm(workDir, { recursive: true, force: true });

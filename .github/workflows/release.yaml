@@ -20,11 +20,9 @@
 # workflow as a trusted publisher in the package settings on npmjs.com
 # (organization `Hebilicious`, repository `cssforge`, workflow `release.yaml`).
 #
-# The release pull request is opened and pushed with a token of the `heb-release`
-# GitHub App, not GITHUB_TOKEN: GitHub runs no CI for a pull request that
-# GITHUB_TOKEN opens or pushes to. The repository holds the App's client ID in
-# the `RELEASE_APP_CLIENT_ID` variable and its key in the
-# `RELEASE_APP_PRIVATE_KEY` secret.
+# The release pull request is opened and pushed with a GitHub Actions OIDC
+# token exchanged through `kazix-app` (no per-repo secrets), so GitHub still
+# runs CI for the pull request.
 
 name: Release
 
@@ -41,24 +39,17 @@ jobs:
   version:
     name: Version packages
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     outputs:
-      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+      has_pending: ${{ steps.kazix.outputs.has_pending }}
 
     steps:
-      - name: Create the release App token
-        id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-
-      # The checkout keeps its token in the git config, and the action pushes the
-      # release branch with it, so the checkout takes the App token too.
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ steps.app.outputs.token }}
 
       - name: Setup toolchain
         uses: moonrepo/setup-toolchain@v0
@@ -66,25 +57,22 @@ jobs:
           moon-version: "2.6.5"
           auto-install: true
 
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Create Release Pull Request
-        id: changesets
-        uses: changesets/action@v1
+        id: kazix
+        uses: Hebilicious/kazix@v1
         with:
-          # Publishing runs in the dedicated jobs below, so this command only
-          # exists to keep the generated release PR body accurate about the
-          # merge triggering a release. The action scans its output for
-          # "New tag:" lines to create tags, which this command never prints.
-          publish: echo "Publishing runs in the npm and jsr jobs of this workflow"
-          commit: "chore(release): update release metadata"
-          title: "release: update packages"
-          version: moon exec --ignore-ci-checks root:version
-        env:
-          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          version: "0.1.1"
+          command: ci release-pr
+          oidc-url: https://kazix-app.hebilicious.workers.dev
+          post-version-command: moon run :format-write
 
   npm:
     name: Publish to npm
     needs: version
-    if: needs.version.outputs.hasChangesets == 'false'
+    if: needs.version.outputs.has_pending == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -124,7 +112,7 @@ jobs:
         run: moon exec --ignore-ci-checks cssforge:npm-publish
 
       # The bundler plugin is npm-only and versioned independently through the
-      # same changesets release PR. It needs its own trusted publisher on
+      # same Kazix release PR. It needs its own trusted publisher on
       # npmjs.com, configured for this workflow like the core package.
       - name: Publish the bundler plugin to npm
         run: moon exec --ignore-ci-checks unplugin:npm-publish
@@ -134,7 +122,7 @@ jobs:
     needs:
       - version
       - npm
-    if: needs.version.outputs.hasChangesets == 'false'
+    if: needs.version.outputs.has_pending == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: read

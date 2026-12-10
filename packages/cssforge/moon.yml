@@ -7,35 +7,17 @@ tags:
   - "cssforge"
 
 tasks:
-  version-sync:
-    command: "node"
-    args: ["./scripts/version.ts", "--if-present"]
-    inputs:
-      - "package.json"
-      - "jsr.json"
-      - "scripts/version.ts"
-      - "src/version.ts"
-    outputs:
-      - "src/version.ts"
-      - "jsr.json"
-    options:
-      # Never runs in CI: this task writes release metadata, and the CI gate
-      # must observe the committed files rather than a tree this task repaired.
-      # `moon ci` would otherwise race it against `version-check` in the same
-      # pipeline, and a drifting commit would be silently fixed instead of
-      # rejected. Local repair stays available as `moon run cssforge:version-sync`.
-      runInCI: false
   version-check:
-    command: "node"
-    args: ["./scripts/version.ts", "--check"]
+    command: "kazix"
+    args: ["versions", "check"]
     inputs:
+      - "/kazix.pkl"
+      - "/.kazix/config.json"
       - "package.json"
       - "jsr.json"
-      - "scripts/version.ts"
       - "src/version.ts"
-      - "CHANGELOG.md"
-      - "/CHANGELOG.md"
     options:
+      runFromWorkspaceRoot: true
       runInCI: "always"
   format:
     command: "biome"
@@ -145,7 +127,8 @@ tasks:
       - "package.json"
       - "jsr.json"
       - "CHANGELOG.md"
-      - "scripts/version.ts"
+      - "/kazix.pkl"
+      - "/.kazix/config.json"
       - "/example/basic/**/*"
       # Read by the Quick Start guard and by the packed-artifact fixture.
       - "/README.md"
@@ -224,8 +207,7 @@ tasks:
     command: "node"
     args: ["./scripts/smoke-test.ts"]
     deps:
-      # The gate runs before the build: build regenerates src/version.ts and
-      # jsr.json, so checking after it would never observe drift.
+      # Run before the build so committed version drift is rejected instead of hidden.
       - "~:version-check"
       - "~:build"
     inputs:
