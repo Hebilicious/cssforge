@@ -64,7 +64,7 @@ jobs:
         id: kazix
         uses: Hebilicious/kazix@v1
         with:
-          version: "0.1.1"
+          version: "0.2.0"
           command: ci release-pr
           oidc-url: https://kazix-app.hebilicious.workers.dev
           post-version-command: moon run :format-write

@@ -2,7 +2,7 @@ node = "24.13.1"
 pnpm = "10.30.0"
 moon = "2.6.5"
 proto = "0.64.0"
-kazix = "0.1.1"
+kazix = "0.2.0"
 pkl = "0.33.1"
 
 [plugins.tools]
