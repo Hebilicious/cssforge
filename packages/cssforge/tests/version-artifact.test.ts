@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
@@ -287,8 +287,8 @@ test("cli - a packed artifact reports the version its manifest declares", async 
 	}
 }, 240_000);
 
-const resolveKazix = (): string => {
-	const protoBin = spawnSync("proto", ["bin", "kazix"], {
+const resolveProtoBin = (tool: string, fallback: string): string => {
+	const protoBin = spawnSync("proto", ["bin", tool], {
 		cwd: workspaceRoot,
 		encoding: "utf8",
 		env: childEnv,
@@ -309,7 +309,7 @@ const resolveKazix = (): string => {
 			}
 		}
 	}
-	return "kazix";
+	return fallback;
 };
 
 test("cli - rejects metadata that disagrees with the package version", async () => {
@@ -320,9 +320,20 @@ test("cli - rejects metadata that disagrees with the package version", async () 
 		copyWorkspace(workspace);
 		assertSucceeded(run("git", ["init"], workspace), "git init in the fixture copy");
 
-		const kazixBin = resolveKazix();
+		const kazixBin = resolveProtoBin("kazix", "kazix");
+		const pklBin = resolveProtoBin("pkl", "pkl");
+		const binDirs = [pklBin, kazixBin]
+			.filter((bin) => bin.includes("/"))
+			.map((bin) => dirname(bin));
+		const checkEnv: NodeJS.ProcessEnv =
+			binDirs.length > 0
+				? {
+						...childEnv,
+						PATH: [...binDirs, childEnv.PATH ?? ""].filter(Boolean).join(delimiter),
+					}
+				: childEnv;
 		const packageDir = join(workspace, "packages/cssforge");
-		const check = () => run(kazixBin, ["versions", "check"], workspace);
+		const check = () => run(kazixBin, ["versions", "check"], workspace, checkEnv);
 
 		assertSucceeded(check(), "version check on consistent metadata");
 
