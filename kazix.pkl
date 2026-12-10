@@ -6,7 +6,7 @@ packages {
   ["cssforge"] = (module.npmPackage("packages/cssforge")) {
     version {
       bump = "release"
-      files {
+      files = new Listing {
         new JsonVersionFile {
           path = "packages/cssforge/package.json"
           key = "version"

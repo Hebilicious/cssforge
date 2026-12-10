@@ -17,11 +17,6 @@
           },
           {
             "format": "json",
-            "path": "packages/cssforge/package.json",
-            "key": "version"
-          },
-          {
-            "format": "json",
             "path": "packages/cssforge/jsr.json",
             "key": "version"
           },
