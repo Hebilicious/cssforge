@@ -1,4 +1,4 @@
-amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.1.1#/Kazix.pkl"
+amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.2.0#/Kazix.pkl"
 
 base = "origin/main"
 
@@ -45,11 +45,16 @@ packages {
     "tsconfig.base.json"
     ".gitignore"
     ".prototools"
+    "kazix.pkl"
   })
 }
 
 release {
   mode = "deterministic"
+}
+
+branchCheck {
+  prComment = true
 }
 
 app {

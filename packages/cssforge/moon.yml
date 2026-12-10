@@ -12,7 +12,6 @@ tasks:
     args: ["versions", "check"]
     inputs:
       - "/kazix.pkl"
-      - "/.kazix/config.json"
       - "package.json"
       - "jsr.json"
       - "src/version.ts"
@@ -128,7 +127,6 @@ tasks:
       - "jsr.json"
       - "CHANGELOG.md"
       - "/kazix.pkl"
-      - "/.kazix/config.json"
       - "/example/basic/**/*"
       # Read by the Quick Start guard and by the packed-artifact fixture.
       - "/README.md"
