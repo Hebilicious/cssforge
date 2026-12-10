@@ -40,8 +40,7 @@ standard library or writing code from first principles.
   finished or the checks are green. Merging needs an explicit instruction from the user for
   that specific pull request, and opening a pull request is not that instruction.
 - An authorized pull request authorizes its release: merge the Kazix release pull request
-  the workflow opens for it once it is mergeable. That branch never gets a green CI gate, so
-  waiting for one deadlocks the release.
+  the workflow opens for it once it is mergeable.
 - Each session owns its own branch. Do not push to, rebase or merge a branch that another
   session owns.
 - The session that merges a branch makes CI pass on it. Rebase on `main`, fix what fails, and
