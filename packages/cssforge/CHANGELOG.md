@@ -1,5 +1,17 @@
 # @hebilicious/cssforge
 
+## 0.13.0 (2026-12-12)
+
+### Features
+
+- Try experimental Paper sync and review designer changes in an inbox. ([#104](https://github.com/Hebilicious/cssforge/pull/104), [`4daed56`](https://github.com/Hebilicious/cssforge/commit/4daed56027b92850a1a552698a0f1859ea89af5c))
+
+  Bind a Paper file with `cssforge sync remote add`, fetch its tokens, preview the plan and push configuration changes. Adopt or reject new tokens and explicitly overwrite edits or deletions. Commit the shared sync state to keep decisions across machines. The commands are also available over MCP and through the typed capabilities API.
+
+### Internal
+
+- Upgrade Kazix to 0.2.1 and run both package formatters during release preparation in CI. ([#124](https://github.com/Hebilicious/cssforge/pull/124), [`ae7089a`](https://github.com/Hebilicious/cssforge/commit/ae7089a3582dcaba0990e5d1d8476f3df70a4433))
+
 ## 0.12.2 (2026-12-12)
 
 ### Fixes
