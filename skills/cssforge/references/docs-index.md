@@ -15,6 +15,8 @@ This file maps user requests to the references of this skill.
 - Generating tokens inside a build (Vite, Rollup, webpack and other bundlers, and the
   frameworks built on them):
   - `references/bundler-plugin.md` (package `@hebilicious/cssforge-unplugin`)
+- [Paper token sync](cli-reference.md#token-sync) and
+  [experimental command status](cli-reference.md#experimental-commands)
 - CLI options and outputs:
   - `references/cli-reference.md`
 - Programmatic usage:
