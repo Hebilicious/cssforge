@@ -8,8 +8,7 @@ import type { LoadedConfig } from "../src/mod.ts";
 import { loadConfig } from "../src/mod.ts";
 import { childEnv } from "./helpers.ts";
 
-const configSource = `import { size } from "./tokens.ts";
-import { nestedSize } from "./nested.ts";
+const configSource = `import { size, nestedSize } from "./nested.ts";
 
 export default {
 	spacing: {
@@ -28,7 +27,7 @@ export default {
 const configFiles = {
 	"cssforge.config.ts": configSource,
 	"tokens.ts": `export const size = "0.5rem";\n`,
-	"nested.ts": `export const nestedSize = "1rem";\n`,
+	"nested.ts": `export { size } from "./tokens.ts"; export const nestedSize = "1rem";\n`,
 };
 
 const scenarioPath = fileURLToPath(
@@ -41,12 +40,14 @@ interface ScenarioResult {
 }
 
 /**
- * Runs the two-loads scenario in a plain Node process. The loader installs
+ * Runs the two-loads scenario outside Vitest. The loader installs
  * process-wide module hooks, and a test runner that transforms imports bypasses
  * them, so the scenario runs the loader the way the CLI and bundler plugins do.
  */
-const runScenario = (dir: string): ScenarioResult => {
-	const result = spawnSync(process.execPath, [scenarioPath, dir], {
+const runScenario = (dir: string, runtime = "node"): ScenarioResult => {
+	const [command, ...args] =
+		runtime === "bun" ? ["proto", "run", "bun", "--"] : [process.execPath];
+	const result = spawnSync(command, [...args, scenarioPath, dir], {
 		encoding: "utf8",
 		env: childEnv,
 	});
@@ -138,9 +139,10 @@ test("loadConfig - loads a TypeScript config whatever the package type declares"
 	}
 });
 
-test("loadConfig - re-evaluates a token module the config imports on the next load", async () => {
+test.each(["node", "bun"])("%s reloads and tracks nested tokens", async (runtime) => {
 	await inConfigDir(configFiles, async (dir) => {
-		const { first, second } = runScenario(dir);
+		const { first, second } = runScenario(dir, runtime);
+		expect(first.dependencies).toContain(join(dir, "tokens.ts"));
 
 		expect(first.config.spacing?.custom?.size?.value).toEqual({ 2: "0.5rem", 4: "1rem" });
 		expect(second.config.spacing?.custom?.size?.value).toEqual({ 2: "2rem", 4: "1rem" });

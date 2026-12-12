@@ -43,7 +43,8 @@ Each release publishes the same version to npm and to JSR.
   on one of them. It is an option next to the CLI, which also works without a dev server or a
   build. The README's `Bundler Plugin` section lists the supported bundlers and the options.
 - JSR: `npx jsr add @hebilicious/cssforge` or `pnpm i jsr:@hebilicious/cssforge`
-- Runtime: Node 24 or newer, which loads `cssforge.config.ts` without a loader or `tsx`
+- Runtime: Node 24 or newer, which loads `cssforge.config.ts` without a loader or `tsx`.
+  Vite running on Bun 1.4 also loads TypeScript configs and watches statically imported local token files.
 
 ## Agent workflow
 

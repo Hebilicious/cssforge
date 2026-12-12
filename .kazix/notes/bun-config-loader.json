@@ -1,0 +1,8 @@
+{
+  "summary": "Load TypeScript configs on Bun and refresh imported local tokens when they change.",
+  "kind": "fix",
+  "changes": {
+    "cssforge": "patch",
+    "tooling": "patch"
+  }
+}

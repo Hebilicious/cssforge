@@ -9,7 +9,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import Module from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CSSForgeConfig } from "./config.ts";
@@ -21,12 +21,15 @@ export interface LoadedConfig {
 	/** The config object the module's default export provides. */
 	config: Partial<CSSForgeConfig>;
 	/**
-	 * Absolute paths of the config file and every local module it loaded, in
-	 * sorted order. Files resolved inside `node_modules` are excluded, because
-	 * watching installed dependencies is not a project concern.
+	 * Sorted absolute paths of the config and local imports outside `node_modules`.
+	 * Bun tracks static imports, so computed paths may stay cached.
 	 */
 	dependencies: string[];
 }
+
+declare const Bun: {
+	build(options: object): Promise<{ metafile: { inputs: Record<string, unknown> } }>;
+};
 
 /** Distinguishes two loads that start in the same millisecond. */
 let loadSequence = 0;
@@ -69,7 +72,7 @@ const loadConfigFile = async (absolutePath: string): Promise<LoadedConfig> => {
 	loadSequence += 1;
 	const cacheKey = `cssforge=${Date.now()}-${loadSequence}`;
 
-	const hooks = registerHooks({
+	const hooks = Module.registerHooks?.({
 		resolve(specifier, context, nextResolve) {
 			const resolved = nextResolve(specifier, context);
 			const url = new URL(resolved.url);
@@ -115,11 +118,26 @@ const loadConfigFile = async (absolutePath: string): Promise<LoadedConfig> => {
 		let imported: { default?: unknown };
 
 		try {
-			imported = (await import(
-				withCacheKey(pathToFileURL(absolutePath).href, cacheKey)
-			)) as {
-				default?: unknown;
-			};
+			// TODO: Recheck https://github.com/oven-sh/bun/pull/35690 and verify nested
+			// token reloads with registerHooks before removing this fallback.
+			if (!hooks && typeof Bun !== "undefined") {
+				// Bun shares its ESM cache with require.cache.
+				const { metafile } = await Bun.build({
+					entrypoints: [absolutePath],
+					target: "bun",
+					packages: "external",
+					metafile: true,
+				});
+				const { cache } = Module.createRequire(absolutePath);
+				for (const input of Object.keys(metafile.inputs)) {
+					const path = resolve(input);
+					if (!isLocalFileUrl(pathToFileURL(path))) continue;
+					dependencies.add(path);
+					delete cache[path];
+				}
+			}
+			const url = pathToFileURL(absolutePath).href;
+			imported = await import(hooks ? withCacheKey(url, cacheKey) : url);
 		} catch (error) {
 			// Bundlers show only this message, so the failure behind it has to be
 			// readable without expanding `cause`.
@@ -143,7 +161,7 @@ const loadConfigFile = async (absolutePath: string): Promise<LoadedConfig> => {
 			dependencies: Array.from(dependencies).sort(),
 		};
 	} finally {
-		hooks.deregister();
+		hooks?.deregister();
 	}
 };
 

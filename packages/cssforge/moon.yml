@@ -134,6 +134,7 @@ tasks:
       - "/package.json"
       - "/pnpm-workspace.yaml"
       - "/pnpm-lock.yaml"
+      - "/.prototools"
       - "/tsconfig.base.json"
     options:
       runInCI: "always"
