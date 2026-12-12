@@ -1,5 +1,11 @@
 # @hebilicious/cssforge-unplugin
 
+## 0.1.5 (2026-12-12)
+
+### Updated dependencies
+
+- Updated dependency `@hebilicious/cssforge@0.12.2`
+
 ## 0.1.4
 
 ### Patch Changes

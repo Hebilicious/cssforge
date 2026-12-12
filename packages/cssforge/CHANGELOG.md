@@ -1,5 +1,11 @@
 # @hebilicious/cssforge
 
+## 0.12.2 (2026-12-12)
+
+### Fixes
+
+- Load TypeScript configs on Bun and refresh imported local tokens when they change. ([#122](https://github.com/Hebilicious/cssforge/pull/122), [`9ce48d9`](https://github.com/Hebilicious/cssforge/commit/9ce48d9a14fbbacbc92a14d4858c57bb651ecc29))
+
 ## 0.12.1
 
 ### Patch Changes
