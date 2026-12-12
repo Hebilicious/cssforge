@@ -43,14 +43,20 @@ import {
 
 // --- Types ---------------------------------------------------------------------------------
 
-/** The members of every sync input, with the defaults filled in. */
+/**
+ * The members of every sync input, with the defaults filled in.
+ * @experimental Paper sync
+ */
 export interface SyncInput {
 	config: string;
 	root?: string;
 	remote: string;
 }
 
-/** The input of `sync.remote.add`. */
+/**
+ * The input of `sync.remote.add`.
+ * @experimental Paper sync
+ */
 export interface RemoteAddInput {
 	root?: string;
 	name: string;
@@ -59,25 +65,37 @@ export interface RemoteAddInput {
 	options: RemoteOptions;
 }
 
-/** The input of `sync.push`. */
+/**
+ * The input of `sync.push`.
+ * @experimental Paper sync
+ */
 export interface PushInput extends SyncInput {
 	"dry-run": boolean;
 }
 
-/** The input of `sync.inbox.adopt`. */
+/**
+ * The input of `sync.inbox.adopt`.
+ * @experimental Paper sync
+ */
 export interface AdoptInput extends SyncInput {
 	item: string;
 	path: string;
 }
 
-/** The input of `sync.inbox.reject` and `sync.inbox.overwrite`. */
+/**
+ * The input of `sync.inbox.reject` and `sync.inbox.overwrite`.
+ * @experimental Paper sync
+ */
 export interface ItemInput extends SyncInput {
 	item: string;
 }
 
 export type { SkippedToken };
 
-/** The plan of a sync, as the capabilities report it. */
+/**
+ * The plan of a sync, as the capabilities report it.
+ * @experimental Paper sync
+ */
 export interface SyncReport {
 	remote: string;
 	target: RemoteTarget;
@@ -91,13 +109,19 @@ export interface SyncReport {
 	callsUsed: number;
 }
 
-/** The report of `sync.push`. */
+/**
+ * The report of `sync.push`.
+ * @experimental Paper sync
+ */
 export interface PushReport extends SyncReport {
 	/** What the remote did with each operation. Empty for a dry run. */
 	applied: ApplyResult[];
 }
 
-/** The report of `sync.remote.add`. */
+/**
+ * The report of `sync.remote.add`.
+ * @experimental Paper sync
+ */
 export interface RemoteAddReport {
 	remote: string;
 	kind: string;
@@ -107,7 +131,10 @@ export interface RemoteAddReport {
 	callsUsed: number;
 }
 
-/** The report of a decision. */
+/**
+ * The report of a decision.
+ * @experimental Paper sync
+ */
 export interface DecisionReport {
 	remote: string;
 	decision: Decision;
@@ -118,7 +145,10 @@ export interface DecisionReport {
 	callsUsed: number;
 }
 
-/** A failure of a sync capability. */
+/**
+ * A failure of a sync capability.
+ * @experimental Paper sync
+ */
 export interface SyncFailure<Tag extends string> {
 	_tag: Tag;
 	message: string;
@@ -133,17 +163,29 @@ type ReadTags =
 	| "InvalidState";
 type RemoteTags = "RemoteUnavailable" | "RemoteFailed";
 
-/** The failures of the capabilities that read the configuration and the state. */
+/**
+ * The failures of the capabilities that read the configuration and the state.
+ * @experimental Paper sync
+ */
 export type SyncReadFailures = { [Tag in ReadTags]: SyncFailure<Tag> };
-/** The failures of the capabilities that also call the remote. */
+/**
+ * The failures of the capabilities that also call the remote.
+ * @experimental Paper sync
+ */
 export type SyncRemoteFailures = SyncReadFailures & {
 	[Tag in RemoteTags]: SyncFailure<Tag>;
 };
-/** The failures of `sync.plan` and `sync.inbox.list`. */
+/**
+ * The failures of `sync.plan` and `sync.inbox.list`.
+ * @experimental Paper sync
+ */
 export type SyncPlanFailures = SyncReadFailures & {
 	NotFetched: SyncFailure<"NotFetched">;
 };
-/** The failures of `sync.remote.add`. */
+/**
+ * The failures of `sync.remote.add`.
+ * @experimental Paper sync
+ */
 export type RemoteAddFailures = {
 	[Tag in
 		| RemoteTags
@@ -151,7 +193,10 @@ export type RemoteAddFailures = {
 		| "UnknownKind"
 		| "InvalidOptions"]: SyncFailure<Tag>;
 };
-/** The failures of a decision. */
+/**
+ * The failures of a decision.
+ * @experimental Paper sync
+ */
 export type DecisionFailures = SyncPlanFailures & {
 	UnknownItem: SyncFailure<"UnknownItem">;
 	InvalidDecision: SyncFailure<"InvalidDecision">;
@@ -565,7 +610,10 @@ const planFromFetch = (input: SyncInput, context: ForgeContext) =>
 const capability = capabilitiesFor<ForgeContext>();
 const everyone = ["cli", "mcp", "library"];
 
-/** `cssforge sync remote add`: bind a remote file to the configuration. */
+/**
+ * `cssforge sync remote add`: bind a remote file to the configuration.
+ * @experimental Paper sync
+ */
 export const syncRemoteAdd: Capability<
 	ForgeContext,
 	RemoteAddInput,
@@ -577,7 +625,7 @@ export const syncRemoteAdd: Capability<
 > = capability({
 	id: "sync.remote.add",
 	description:
-		"Bind a file of a design tool to the configuration as a remote, so that the token sync commands read and write that file only. Checks that the remote can open the file with the options (one request), and writes .cssforge/sync/<name>.json. Binding the same file with the same options again keeps the sync state; binding another target starts the sync again.",
+		"[Experimental] Bind a file of a design tool to the configuration as a remote, so that the token sync commands read and write that file only. Checks that the remote can open the file with the options (one request), and writes .cssforge/sync/<name>.json. Binding the same file with the same options again keeps the sync state; binding another target starts the sync again.",
 	audience: everyone,
 	destructive: true,
 	idempotent: true,
@@ -631,7 +679,10 @@ export const syncRemoteAdd: Capability<
 		}),
 });
 
-/** `cssforge sync fetch`: read the remote and report the plan. */
+/**
+ * `cssforge sync fetch`: read the remote and report the plan.
+ * @experimental Paper sync
+ */
 export const syncFetch: Capability<
 	ForgeContext,
 	SyncInput,
@@ -643,7 +694,7 @@ export const syncFetch: Capability<
 > = capability({
 	id: "sync.fetch",
 	description:
-		"Read the tokens of the remote (one request), record them in the state file, and report the plan: the changes the next push sends, the inbox of changes the remote made, and the configuration tokens that have no place on the remote. Sends nothing to the remote.",
+		"[Experimental] Read the tokens of the remote (one request), record them in the state file, and report the plan: the changes the next push sends, the inbox of changes the remote made, and the configuration tokens that have no place on the remote. Sends nothing to the remote.",
 	audience: everyone,
 	destructive: false,
 	idempotent: true,
@@ -666,7 +717,10 @@ export const syncFetch: Capability<
 		}),
 });
 
-/** `cssforge sync plan`: the plan against the last fetch, with no request. */
+/**
+ * `cssforge sync plan`: the plan against the last fetch, with no request.
+ * @experimental Paper sync
+ */
 export const syncPlan: Capability<
 	ForgeContext,
 	SyncInput,
@@ -678,7 +732,7 @@ export const syncPlan: Capability<
 > = capability({
 	id: "sync.plan",
 	description:
-		"Report the plan against the tokens of the last fetch, with no request to the remote: the changes the next push sends, the inbox, and the configuration tokens that have no place on the remote. Use it after a change of the configuration or a decision.",
+		"[Experimental] Report the plan against the tokens of the last fetch, with no request to the remote: the changes the next push sends, the inbox, and the configuration tokens that have no place on the remote. Use it after a change of the configuration or a decision.",
 	audience: everyone,
 	readOnly: true,
 	input: syncInput,
@@ -687,7 +741,10 @@ export const syncPlan: Capability<
 	run: (input, { context }) => planFromFetch(input, context),
 });
 
-/** `cssforge sync push`: read the remote, then send the plan. */
+/**
+ * `cssforge sync push`: read the remote, then send the plan.
+ * @experimental Paper sync
+ */
 export const syncPush: Capability<
 	ForgeContext,
 	PushInput,
@@ -699,7 +756,7 @@ export const syncPush: Capability<
 > = capability({
 	id: "sync.push",
 	description:
-		"Read the remote, then send the changes of the plan: create and update the tokens of the configuration, delete the ones removed from it, and carry out the decisions on inbox items. Items without a decision stay in the inbox, and their tokens are not changed. One request to read, up to two to write and one to read the stored values back; only the first when the plan is empty.",
+		"[Experimental] Read the remote, then send the changes of the plan: create and update the tokens of the configuration, delete the ones removed from it, and carry out the decisions on inbox items. Items without a decision stay in the inbox, and their tokens are not changed. One request to read, up to two to write and one to read the stored values back; only the first when the plan is empty.",
 	audience: everyone,
 	destructive: true,
 	idempotent: true,
@@ -851,7 +908,10 @@ function settle(
 	};
 }
 
-/** `cssforge sync inbox list`: the items that wait for a decision. */
+/**
+ * `cssforge sync inbox list`: the items that wait for a decision.
+ * @experimental Paper sync
+ */
 export const syncInboxList: Capability<
 	ForgeContext,
 	SyncInput,
@@ -863,7 +923,7 @@ export const syncInboxList: Capability<
 > = capability({
 	id: "sync.inbox.list",
 	description:
-		"List the inbox against the last fetch, with no request to the remote: the tokens the remote created, changed or deleted, each with the decisions that settle it. Settle a new token with `sync inbox adopt` (after adding it to the configuration) or `sync inbox reject`, and the others with `sync inbox overwrite`.",
+		"[Experimental] List the inbox against the last fetch, with no request to the remote: the tokens the remote created, changed or deleted, each with the decisions that settle it. Settle a new token with `sync inbox adopt` (after adding it to the configuration) or `sync inbox reject`, and the others with `sync inbox overwrite`.",
 	audience: everyone,
 	readOnly: true,
 	input: syncInput,
@@ -920,7 +980,10 @@ async function decide(
 	};
 }
 
-/** `cssforge sync inbox adopt`: make a new remote token a token of the configuration. */
+/**
+ * `cssforge sync inbox adopt`: make a new remote token a token of the configuration.
+ * @experimental Paper sync
+ */
 export const syncInboxAdopt: Capability<
 	ForgeContext,
 	AdoptInput,
@@ -932,7 +995,7 @@ export const syncInboxAdopt: Capability<
 > = capability({
 	id: "sync.inbox.adopt",
 	description:
-		"Adopt a token that the remote created: first add it to the configuration at a path of your choice, then record that path here. The next push renames the remote token to the name the configuration generates, and sets the value of the configuration, so designs that use the token keep it. Writes the state file only.",
+		"[Experimental] Adopt a token that the remote created: first add it to the configuration at a path of your choice, then record that path here. The next push renames the remote token to the name the configuration generates, and sets the value of the configuration, so designs that use the token keep it. Writes the state file only.",
 	audience: everyone,
 	destructive: false,
 	idempotent: true,
@@ -978,7 +1041,10 @@ export const syncInboxAdopt: Capability<
 		),
 });
 
-/** `cssforge sync inbox reject`: delete a new remote token at the next push. */
+/**
+ * `cssforge sync inbox reject`: delete a new remote token at the next push.
+ * @experimental Paper sync
+ */
 export const syncInboxReject: Capability<
 	ForgeContext,
 	ItemInput,
@@ -990,7 +1056,7 @@ export const syncInboxReject: Capability<
 > = capability({
 	id: "sync.inbox.reject",
 	description:
-		"Reject a token that the remote created: the next push deletes it from the remote. Writes the state file only.",
+		"[Experimental] Reject a token that the remote created: the next push deletes it from the remote. Writes the state file only.",
 	audience: everyone,
 	destructive: false,
 	idempotent: true,
@@ -1001,7 +1067,10 @@ export const syncInboxReject: Capability<
 		attempt(() => decide(context, input, { action: "reject" }, () => {})),
 });
 
-/** `cssforge sync inbox overwrite`: give the value of the configuration back to the remote. */
+/**
+ * `cssforge sync inbox overwrite`: give the value of the configuration back to the remote.
+ * @experimental Paper sync
+ */
 export const syncInboxOverwrite: Capability<
 	ForgeContext,
 	ItemInput,
@@ -1013,7 +1082,7 @@ export const syncInboxOverwrite: Capability<
 > = capability({
 	id: "sync.inbox.overwrite",
 	description:
-		"Settle a token that the remote changed, deleted, or created with the name of a configuration token: the next push writes the value of the configuration. To keep the value of the remote instead, change the configuration to that value; the item then goes away at the next fetch. Writes the state file only.",
+		"[Experimental] Settle a token that the remote changed, deleted, or created with the name of a configuration token: the next push writes the value of the configuration. To keep a designer edit, copy its value into the configuration before recording overwrite. Writes the state file only.",
 	audience: everyone,
 	destructive: false,
 	idempotent: true,
@@ -1024,7 +1093,10 @@ export const syncInboxOverwrite: Capability<
 		attempt(() => decide(context, input, { action: "overwrite" }, () => {})),
 });
 
-/** Every sync capability, in the order the help lists them. */
+/**
+ * Every sync capability, in the order the help lists them.
+ * @experimental Paper sync
+ */
 export const syncCapabilities = [
 	syncRemoteAdd,
 	syncFetch,

@@ -181,13 +181,20 @@ const checkPaperOptions = (options: RemoteOptions): void => {
 
 // --- Adapter --------------------------------------------------------------------------------
 
+/**
+ * Connection settings for Paper Desktop.
+ * @experimental Paper sync
+ */
 export interface PaperOptions {
 	/** The command that serves the MCP server of Paper Desktop. */
 	command?: string;
 	args?: readonly string[];
 }
 
-/** The Paper remote. */
+/**
+ * The Paper remote.
+ * @experimental Paper sync
+ */
 export function paperAdapter({
 	command = "paper-design",
 	args = ["mcp"],

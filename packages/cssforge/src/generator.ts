@@ -514,10 +514,16 @@ export function generateStyleDictionaryJSON(
 	return JSON.stringify(styleDictionaryValues, null, 2);
 }
 
-/** The kind of a token, as the Style Dictionary output and token sync infer it. */
+/**
+ * The kind of a token, as the Style Dictionary output and token sync infer it.
+ * @experimental Paper sync
+ */
 export type TokenKind = StyleDictionaryTokenType;
 
-/** One generated custom property, as token sync reads it. */
+/**
+ * One generated custom property, as token sync reads it.
+ * @experimental Paper sync
+ */
 export interface ListedToken {
 	/** The custom property name, e.g. `--color-red-100`. */
 	name: string;

@@ -113,7 +113,10 @@ export const toJsonSchema: ToJsonSchema = (schema) => {
 export interface ForgeContext {
 	/** The directory that relative paths resolve against, when an input gives no `root`. */
 	cwd: string;
-	/** The remotes that token sync knows. The default is the Paper remote. */
+	/**
+	 * The remotes that token sync knows. The default is the Paper remote.
+	 * @experimental Paper sync
+	 */
 	remotes?: readonly RemoteAdapter[];
 }
 

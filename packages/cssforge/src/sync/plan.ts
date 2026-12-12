@@ -19,13 +19,22 @@
 /** The pattern of a custom property name, e.g. `--color-primary`. */
 export const CUSTOM_PROPERTY = /^--[a-zA-Z0-9_-]+$/;
 
-/** The mode of a token emitted at `:root`. */
+/**
+ * The mode of a token emitted at `:root`.
+ * @experimental Paper sync
+ */
 export const DEFAULT_MODE = "default";
 
-/** The values of a token, one for each mode, e.g. `{ default: "8px" }` or `{ light, dark }`. */
+/**
+ * The values of a token, one for each mode, e.g. `{ default: "8px" }` or `{ light, dark }`.
+ * @experimental Paper sync
+ */
 export type ModeValues = Record<string, string>;
 
-/** A token as a remote stores it. */
+/**
+ * A token as a remote stores it.
+ * @experimental Paper sync
+ */
 export interface RemoteToken {
 	/** The identity of the token on the remote: a name or an id that only the remote assigns. */
 	key: string;
@@ -54,7 +63,10 @@ export interface DesiredToken {
 	description: string;
 }
 
-/** A token the configuration owns on the remote, as it was after the last push. */
+/**
+ * A token the configuration owns on the remote, as it was after the last push.
+ * @experimental Paper sync
+ */
 export interface BaseEntry {
 	/** The custom property name. */
 	name: string;
@@ -71,13 +83,17 @@ export interface BaseEntry {
 /**
  * A recorded answer to an inbox item. `key` is the remote key of the token it settles, which
  * stays the same when labels repeat or change; `item` is the id the answer was given for.
+ * @experimental Paper sync
  */
 export type Decision =
 	| { item: string; key: string; action: "adopt"; path: string }
 	| { item: string; key: string; action: "reject" }
 	| { item: string; key: string; action: "overwrite" };
 
-/** A change to send to the remote. A remote token is addressed by its key. */
+/**
+ * A change to send to the remote. A remote token is addressed by its key.
+ * @experimental Paper sync
+ */
 export type Operation =
 	| { op: "create"; name: string; type: string; values: ModeValues; description: string }
 	| {
@@ -91,7 +107,10 @@ export type Operation =
 	| { op: "rename"; key: string; from: string; to: string }
 	| { op: "delete"; key: string; label: string };
 
-/** A change that the remote made, which waits for a decision. */
+/**
+ * A change that the remote made, which waits for a decision.
+ * @experimental Paper sync
+ */
 export interface InboxItem {
 	/**
 	 * The id of the item, made from the label: `brand-accent` for `--brand-accent`. When two
