@@ -18,7 +18,10 @@ import { ROOT_SCOPE, scopeParts } from "../lib.ts";
 import { DEFAULT_MODE, type DesiredToken, type ModeValues } from "./plan.ts";
 import type { RemoteAdapter } from "./remote.ts";
 
-/** A configuration token, or one mode of it, that has no place on the remote. */
+/**
+ * A configuration token, or one mode of it, that has no place on the remote.
+ * @experimental Paper sync
+ */
 export interface SkippedToken {
 	name: string;
 	sourcePath: string;

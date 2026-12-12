@@ -164,6 +164,7 @@ const pages: GeneratedPage[] = [
       renderSection(
         requireSection(readmeSections.sections, "Programmatic Usage"),
       ),
+      renderSection(requireSection(readmeSections.sections, "Sync tokens with a design tool")),
       renderSection(requireSection(readmeSections.sections, "Best Practices")),
     ].join("\n\n"),
   },

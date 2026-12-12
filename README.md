@@ -2238,6 +2238,10 @@ lets Musea attribute a `var(--token)` written in an art file back to its token.
 
 ## Sync tokens with a design tool
 
+> **Experimental — Paper sync.** Commands, adapter APIs and the sync state format may change between minor releases.
+
+Review changes with `cssforge sync push --dry-run` before pushing.
+
 `cssforge` keeps the tokens of a design file in sync with the configuration. The
 configuration is the source of truth: the tokens it generates are pushed to the file, and
 what designers change in the file waits in an inbox until you decide what to do with it.

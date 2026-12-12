@@ -279,6 +279,12 @@ tasks:
     options:
       runInCI: false
       cache: false
+  stabilize-sync:
+    command: "tsx"
+    args: ["./scripts/stabilize-sync.ts"]
+    options:
+      cache: false
+      runInCI: false
   catalog-write:
     command: "node"
     args: ["./scripts/catalog.ts"]

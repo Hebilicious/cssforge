@@ -28,6 +28,10 @@ On a terminal, each command writes text for a person. For a script, in CI or for
 
 ## Token sync
 
+> **Experimental — Paper sync.** Commands, adapter APIs and the sync state format may change between minor releases.
+
+Review changes with `cssforge sync push --dry-run` before pushing.
+
 Sync keeps the tokens of a design file (Paper, through `paper-design mcp`) in sync with the
 config. The config is the source of truth; what the file changes waits in an inbox. The
 capabilities are in `node_modules/@hebilicious/cssforge/src/sync/capabilities.ts`, the three-way plan in

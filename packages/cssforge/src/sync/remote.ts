@@ -9,10 +9,16 @@
 import type { ListedToken } from "../generator.ts";
 import type { Operation, RemoteToken } from "./plan.ts";
 
-/** The options of a remote, as `sync remote add --options` gives them, e.g. a Figma collection. */
+/**
+ * The options of a remote, as `sync remote add --options` gives them, e.g. a Figma collection.
+ * @experimental Paper sync
+ */
 export type RemoteOptions = Record<string, string>;
 
-/** The part of a remote that the tokens sync with, as the adapter resolved it. */
+/**
+ * The part of a remote that the tokens sync with, as the adapter resolved it.
+ * @experimental Paper sync
+ */
 export interface RemoteTarget {
 	/** The id of the file on the remote. */
 	file: string;
@@ -28,7 +34,10 @@ export interface RemoteTarget {
 	options: RemoteOptions;
 }
 
-/** What the remote did with one operation. */
+/**
+ * What the remote did with one operation.
+ * @experimental Paper sync
+ */
 export interface ApplyResult {
 	operation: Operation;
 	ok: boolean;
@@ -41,6 +50,7 @@ export interface ApplyResult {
 /**
  * A connection to the remote for one capability call. `calls` counts the requests made,
  * because some remotes limit them.
+ * @experimental Paper sync
  */
 export interface RemoteSession {
 	/** Finds the target from a file id or URL and the options. */
@@ -60,10 +70,16 @@ export interface RemoteSession {
 	close(): void;
 }
 
-/** Where a configuration token goes on the remote in one mode, or why it has no place there. */
+/**
+ * Where a configuration token goes on the remote in one mode, or why it has no place there.
+ * @experimental Paper sync
+ */
 export type TokenMapping = { type: string; value: string } | { skip: string };
 
-/** One kind of remote. */
+/**
+ * One kind of remote.
+ * @experimental Paper sync
+ */
 export interface RemoteAdapter {
 	/** The kind, as `sync remote add --kind` names it, e.g. `paper`. */
 	kind: string;
@@ -81,7 +97,10 @@ export interface RemoteAdapter {
 	open(signal: AbortSignal): Promise<RemoteSession>;
 }
 
-/** A failure of the remote, as a capability failure. */
+/**
+ * A failure of the remote, as a capability failure.
+ * @experimental Paper sync
+ */
 export class RemoteError extends Error {
 	readonly tag: "RemoteUnavailable" | "RemoteFailed" | "InvalidOptions";
 
