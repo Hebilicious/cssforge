@@ -1,0 +1,7 @@
+{
+  "summary": "Upgrade Kazix to 0.2.1 and run both package formatters during release preparation in CI.",
+  "kind": "internal",
+  "changes": {
+    "tooling": "patch"
+  }
+}

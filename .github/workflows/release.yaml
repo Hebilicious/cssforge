@@ -64,10 +64,10 @@ jobs:
         id: kazix
         uses: Hebilicious/kazix@v1
         with:
-          version: "0.2.0"
+          version: "0.2.1"
           command: ci release-pr
           oidc-url: https://kazix-app.hebilicious.workers.dev
-          post-version-command: moon run :format-write
+          post-version-command: moon exec --ignore-ci-checks --force :format-write
 
   npm:
     name: Publish to npm
