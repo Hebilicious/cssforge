@@ -21,13 +21,15 @@ export interface LoadedConfig {
 	/** The config object the module's default export provides. */
 	config: Partial<CSSForgeConfig>;
 	/**
-	 * Sorted absolute paths of the config and its local dependencies, excluding
-	 * `node_modules`. Node tracks modules resolved during evaluation. Bun uses
-	 * the static import graph, so computed imports can be missing from the
-	 * watch list and stay cached across loads.
+	 * Sorted absolute paths of the config and local imports outside `node_modules`.
+	 * Bun tracks static imports, so computed paths may stay cached.
 	 */
 	dependencies: string[];
 }
+
+declare const Bun: {
+	build(options: object): Promise<{ metafile: { inputs: Record<string, unknown> } }>;
+};
 
 /** Distinguishes two loads that start in the same millisecond. */
 let loadSequence = 0;
@@ -57,39 +59,6 @@ const describeValue = (value: unknown): string => {
 const withCacheKey = (url: string, key: string) =>
 	`${url}${url.includes("?") ? "&" : "?"}${key}`;
 
-// Only the part of Bun's runtime API used here. Node consumers need no Bun types.
-declare const Bun: {
-	build(options: {
-		entrypoints: string[];
-		target: "bun";
-		packages: "external";
-		metafile: true;
-	}): Promise<{ metafile: { inputs: Record<string, unknown> } }>;
-};
-
-/**
- * Bun shares its ESM cache with require.cache. Discover the local graph before
- * importing, since even a fresh entry URL would reuse cached token imports.
- * Evaluate the original files so relative paths and import.meta stay intact.
- */
-const importWithBun = async (absolutePath: string, dependencies: Set<string>) => {
-	const { metafile } = await Bun.build({
-		entrypoints: [absolutePath],
-		target: "bun",
-		packages: "external",
-		metafile: true,
-	});
-	const { cache } = Module.createRequire(absolutePath);
-	for (const input of Object.keys(metafile.inputs)) {
-		const path = resolve(input);
-		if (isLocalFileUrl(pathToFileURL(path))) {
-			dependencies.add(path);
-			delete cache[path];
-		}
-	}
-	return import(pathToFileURL(absolutePath).href);
-};
-
 /**
  * Imports `absolutePath` and returns its default export.
  *
@@ -98,11 +67,12 @@ const importWithBun = async (absolutePath: string, dependencies: Set<string>) =>
  * would leave the token modules it imports cached, and a changed token value
  * would keep returning the value from the first load.
  */
-const importWithNode = async (absolutePath: string, dependencies: Set<string>) => {
+const loadConfigFile = async (absolutePath: string): Promise<LoadedConfig> => {
+	const dependencies = new Set<string>([absolutePath]);
 	loadSequence += 1;
 	const cacheKey = `cssforge=${Date.now()}-${loadSequence}`;
 
-	const hooks = Module.registerHooks({
+	const hooks = Module.registerHooks?.({
 		resolve(specifier, context, nextResolve) {
 			const resolved = nextResolve(specifier, context);
 			const url = new URL(resolved.url);
@@ -145,39 +115,52 @@ const importWithNode = async (absolutePath: string, dependencies: Set<string>) =
 	});
 
 	try {
-		return await import(withCacheKey(pathToFileURL(absolutePath).href, cacheKey));
+		let imported: { default?: unknown };
+
+		try {
+			if (!hooks && typeof Bun !== "undefined") {
+				// Bun shares its ESM cache with require.cache.
+				const { metafile } = await Bun.build({
+					entrypoints: [absolutePath],
+					target: "bun",
+					packages: "external",
+					metafile: true,
+				});
+				const { cache } = Module.createRequire(absolutePath);
+				for (const input of Object.keys(metafile.inputs)) {
+					const path = resolve(input);
+					if (!isLocalFileUrl(pathToFileURL(path))) continue;
+					dependencies.add(path);
+					delete cache[path];
+				}
+			}
+			const url = pathToFileURL(absolutePath).href;
+			imported = await import(hooks ? withCacheKey(url, cacheKey) : url);
+		} catch (error) {
+			// Bundlers show only this message, so the failure behind it has to be
+			// readable without expanding `cause`.
+			const detail = error instanceof Error ? ` ${error.message}` : "";
+			throw new Error(
+				`Could not load the CSS Forge config at ${absolutePath}.${detail}`,
+				{ cause: error },
+			);
+		}
+
+		const config = imported.default;
+
+		if (config === null || typeof config !== "object" || Array.isArray(config)) {
+			throw new Error(
+				`The CSS Forge config at ${absolutePath} must have a default export object. Received ${describeValue(config)}.`,
+			);
+		}
+
+		return {
+			config: config as Partial<CSSForgeConfig>,
+			dependencies: Array.from(dependencies).sort(),
+		};
 	} finally {
-		hooks.deregister();
+		hooks?.deregister();
 	}
-};
-
-const loadConfigFile = async (absolutePath: string): Promise<LoadedConfig> => {
-	const dependencies = new Set<string>([absolutePath]);
-	const importConfig = process.versions.bun ? importWithBun : importWithNode;
-	let imported: { default?: unknown };
-	try {
-		imported = await importConfig(absolutePath, dependencies);
-	} catch (error) {
-		// Bundlers show only this message, so the failure behind it has to be
-		// readable without expanding `cause`.
-		const detail = error instanceof Error ? ` ${error.message}` : "";
-		throw new Error(`Could not load the CSS Forge config at ${absolutePath}.${detail}`, {
-			cause: error,
-		});
-	}
-
-	const config = imported.default;
-
-	if (config === null || typeof config !== "object" || Array.isArray(config)) {
-		throw new Error(
-			`The CSS Forge config at ${absolutePath} must have a default export object. Received ${describeValue(config)}.`,
-		);
-	}
-
-	return {
-		config: config as Partial<CSSForgeConfig>,
-		dependencies: Array.from(dependencies).sort(),
-	};
 };
 
 /**
