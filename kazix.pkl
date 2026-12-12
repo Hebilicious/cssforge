@@ -1,4 +1,4 @@
-amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.2.1#/Kazix.pkl"
+amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.3.0#/Kazix.pkl"
 
 base = "origin/main"
 
@@ -51,6 +51,9 @@ packages {
 
 release {
   mode = "deterministic"
+  templates {
+    prTitle = "chore(release): publish {{package_summary}}"
+  }
 }
 
 branchCheck {

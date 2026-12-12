@@ -1,0 +1,7 @@
+{
+  "summary": "Use Kazix 0.3.0 to generate conventional release PR titles and commit messages.",
+  "kind": "internal",
+  "changes": {
+    "tooling": "patch"
+  }
+}
