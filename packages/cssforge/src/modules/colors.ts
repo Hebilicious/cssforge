@@ -23,8 +23,8 @@ import {
 	ROOT_SCOPE,
 	resolveTokenAliases,
 	resolveVariable,
-	withReferenceTargets,
 	scopeOf,
+	withReferenceTargets,
 	withTokenScope,
 } from "../lib.ts";
 

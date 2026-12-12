@@ -30,9 +30,9 @@ On a terminal, each command writes text for a person. For a script, in CI or for
 
 Sync keeps the tokens of a design file (Paper, through `paper-design mcp`) in sync with the
 config. The config is the source of truth; what the file changes waits in an inbox. The
-capabilities are in `packages/cssforge/src/sync/capabilities.ts`, the three-way plan in
-`packages/cssforge/src/sync/plan.ts`, and the Paper mapping in `packages/cssforge/src/sync/paper.ts`.
-State: `.cssforge/sync/<remote>.json` (commit it). Every command takes `--remote` (default `paper`).
+capabilities are in `node_modules/@hebilicious/cssforge/src/sync/capabilities.ts`, the three-way plan in
+`node_modules/@hebilicious/cssforge/src/sync/plan.ts`, and the Paper mapping in `node_modules/@hebilicious/cssforge/src/sync/paper.ts`.
+State: `.cssforge/sync/<remote>.json` (commit it). Bind with `--name` and select with `--remote` on subsequent commands (default `paper`).
 
 - `cssforge sync remote add --file <id or URL> [--name] [--kind paper]`: bind the file. 1 request.
 - `cssforge sync fetch`: read the file, record it, report the plan. 1 request.
@@ -44,9 +44,9 @@ State: `.cssforge/sync/<remote>.json` (commit it). Every command takes `--remote
 - `cssforge sync inbox reject --item <id>`: the next push deletes a `new` item from the file. Paper
   replaces each use of a deleted token with its last value; a renamed token keeps its uses.
 - `cssforge sync inbox overwrite --item <id>`: the next push writes the config value for an `edited`,
-  `deleted` or `collision` item. To keep the file's value, change the config instead.
+  `deleted` or `collision` item. To keep a designer edit, put its value in the config before recording overwrite.
 
-Results: `{ remote, target, fetchedAt, operations, inbox, skipped, callsUsed }`, and `applied`
+Fetch, plan and inbox list return `{ remote, target, fetchedAt, operations, inbox, skipped, callsUsed }`, and `applied`
 for `push`. Values are per mode (`{ default: "8px" }`): `default` at `:root`, `light` and `dark`
 for `light-dark()`, the selector or at-rule for other scopes. The target lists the modes it holds
 (Paper: `default`); the others are in `skipped` with `mode`. A remote token has a `key` (Paper: its

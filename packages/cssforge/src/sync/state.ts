@@ -120,7 +120,14 @@ export async function readState(root: string, remote: string): Promise<SyncState
 	let text: string;
 	try {
 		text = await readFile(path, "utf8");
-	} catch {
+	} catch (error) {
+		if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+			throw new StateError(
+				"InvalidState",
+				`Cannot read the sync state: ${String(error)}`,
+				path,
+			);
+		}
 		throw new StateError(
 			"RemoteNotConfigured",
 			`There is no remote "${remote}". Add it with \`cssforge sync remote add --name ${remote} --kind paper --file <file id or URL>\`.`,

@@ -2247,7 +2247,7 @@ behind the same commands, so others (Figma) can follow.
 
 ```bash
 # Bind a Paper file to the configuration (one request). Writes .cssforge/sync/paper.json.
-cssforge sync remote add --file https://app.paper.design/file/<id>
+cssforge sync remote add --file "https://app.paper.design/file/<id>"
 
 # Read the file and show the plan, without changing it (one request)
 cssforge sync fetch
@@ -2271,7 +2271,7 @@ cssforge sync inbox adopt --item brand-accent --path palette.brand.accent
 cssforge sync inbox reject --item brand-accent
 
 # A token of the config that a designer changed or deleted: the next push writes the
-# config's value again. To keep the designer's value, change the config instead.
+# config's value again. To keep an edit, copy its value into the config before overwrite.
 cssforge sync inbox overwrite --item spacing-size-1
 ```
 
