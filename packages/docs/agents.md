@@ -38,6 +38,9 @@ Each release publishes the same version to npm and to JSR.
 - Run: the package exposes a `cssforge` executable, so run it directly (`cssforge --mode all`,
   or `npx cssforge --mode all` with npm). `cssforge mcp` serves the same commands to an agent
   as MCP tools.
+- Paper sync ([experimental](/guide/usage#experimental-commands)): bind a file with `cssforge sync remote add --file <id or URL>`, then run
+  `cssforge sync fetch` and review `cssforge sync inbox list` before `cssforge sync push`.
+  Commit `.cssforge/sync/<remote>.json` to share decisions.
 - Bundler plugin: `@hebilicious/cssforge-unplugin` is a separate package that generates the tokens
   inside a Vite, webpack, Rollup or other unplugin-supported build, and so in any framework built
   on one of them. It is an option next to the CLI, which also works without a dev server or a

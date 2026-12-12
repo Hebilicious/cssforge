@@ -59,6 +59,9 @@ standard library or writing code from first principles.
   evidence uses `$testing`.
 - Before handing off implementation, test, build, or tooling changes, use `$code-review`.
   Documentation and agent-instruction changes require it only when explicitly requested.
+- When marking a command experimental or moving it to stable, read
+  [Experimental commands](README.md#experimental-commands) for the meaning of the label
+  and the maintainer guidance.
 
 ## Oracle tests
 
