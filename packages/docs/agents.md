@@ -38,8 +38,7 @@ Each release publishes the same version to npm and to JSR.
 - Run: the package exposes a `cssforge` executable, so run it directly (`cssforge --mode all`,
   or `npx cssforge --mode all` with npm). `cssforge mcp` serves the same commands to an agent
   as MCP tools.
-- **Experimental — Paper sync.** Commands, adapter APIs and the sync state format may change between minor releases.
-- Paper sync: bind a file with `cssforge sync remote add --file <id or URL>`, then run
+- Paper sync ([experimental](/guide/usage#experimental-commands)): bind a file with `cssforge sync remote add --file <id or URL>`, then run
   `cssforge sync fetch` and review `cssforge sync inbox list` before `cssforge sync push`.
   Commit `.cssforge/sync/<remote>.json` to share decisions.
 - Bundler plugin: `@hebilicious/cssforge-unplugin` is a separate package that generates the tokens

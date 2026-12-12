@@ -2079,6 +2079,36 @@ if (result.ok) {
 }
 ```
 
+### Experimental commands
+
+`[Experimental]` in CLI help or the MCP tool list means you can use the command today
+while we gather feedback on its behavior. No opt-in flag is needed. Its flags, results
+and related TypeScript APIs may change between minor releases. If you use it in
+automation, check the release notes before upgrading.
+
+For [Paper sync](#sync-tokens-with-a-design-tool), this also applies to the state file
+shared by your team. Keep it in version control and preview changes with
+`cssforge sync push --dry-run` before writing to Paper.
+
+<details>
+<summary>For maintainers — moving a command out of experimental status</summary>
+
+Start with what callers rely on. Which flags, output fields, errors and side effects
+are you ready to support? Check those promises against the public tests. For a command
+that saves state, try it with a file from the previous release and explain any migration
+users need. For example, a Paper sync upgrade should preserve pending inbox decisions.
+
+Once the behavior is settled, remove `[Experimental]` from the capability description
+shared by CLI help and MCP. Remove `@experimental` from the corresponding TypeScript
+declarations. Keep the label on any API that is still experimental.
+
+Update the command's documentation, the agent guide and the distributed skill. Run
+`moon run cssforge:catalog-write cssforge:readme-update` to refresh the catalog and
+package README. Check the resulting help and MCP tool descriptions, then announce
+the change in a new Kazix note. Keep the original release notes intact.
+
+</details>
+
 ## Programmatic Usage
 
 You can also use CSS Forge programmatically:
@@ -2238,9 +2268,8 @@ lets Musea attribute a `var(--token)` written in an art file back to its token.
 
 ## Sync tokens with a design tool
 
-> **Experimental — Paper sync.** Commands, adapter APIs and the sync state format may change between minor releases.
-
-Review changes with `cssforge sync push --dry-run` before pushing.
+> **[Experimental](#experimental-commands)** — The sync commands, adapter API and shared state
+> format may change between minor releases.
 
 `cssforge` keeps the tokens of a design file in sync with the configuration. The
 configuration is the source of truth: the tokens it generates are pushed to the file, and
@@ -2259,9 +2288,9 @@ cssforge sync fetch
 # Show the plan again after a change of the config or a decision (no request)
 cssforge sync plan
 
-# Send the plan: create, update and delete tokens, and carry out the decisions
-cssforge sync push
+# Preview the plan before sending it to Paper
 cssforge sync push --dry-run
+cssforge sync push
 
 # The changes designers made in the file
 cssforge sync inbox list
