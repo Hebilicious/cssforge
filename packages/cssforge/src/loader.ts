@@ -118,6 +118,8 @@ const loadConfigFile = async (absolutePath: string): Promise<LoadedConfig> => {
 		let imported: { default?: unknown };
 
 		try {
+			// TODO: Recheck https://github.com/oven-sh/bun/pull/35690 and verify nested
+			// token reloads with registerHooks before removing this fallback.
 			if (!hooks && typeof Bun !== "undefined") {
 				// Bun shares its ESM cache with require.cache.
 				const { metafile } = await Bun.build({
