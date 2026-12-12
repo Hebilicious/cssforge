@@ -21,9 +21,10 @@ export interface LoadedConfig {
 	/** The config object the module's default export provides. */
 	config: Partial<CSSForgeConfig>;
 	/**
-	 * Absolute paths of the config file and every local module it loaded, in
-	 * sorted order. Files resolved inside `node_modules` are excluded, because
-	 * watching installed dependencies is not a project concern.
+	 * Sorted absolute paths of the config and its local dependencies, excluding
+	 * `node_modules`. Node tracks modules resolved during evaluation. Bun uses
+	 * the static import graph, so computed imports can be missing from the
+	 * watch list and stay cached across loads.
 	 */
 	dependencies: string[];
 }
