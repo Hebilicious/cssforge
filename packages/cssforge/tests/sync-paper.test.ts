@@ -237,3 +237,33 @@ test("paper - each result gives the key its token has after that operation", asy
 		session.close();
 	}
 });
+
+test("paper - malformed file headers give a typed failure", async () => {
+	await using session = openSession(process.execPath, [fakePaper, "--bad-header"]);
+	const result = await session.call(syncRemoteAdd, { file: "01FAKE" });
+	expect(result.ok ? undefined : result.error._tag).toBe("RemoteFailed");
+});
+
+test("paper - a failed edit batch leaves accepted creates owned and edits pending", async () => {
+	await using session = openSession(process.execPath, [fakePaper, "--fail-edits"]);
+	await expect(session.call(syncRemoteAdd, { file: "01FAKE" })).resolves.toMatchObject({
+		ok: true,
+	});
+	await expect(session.call(syncPush, {})).resolves.toMatchObject({ ok: true });
+	await writeFile(
+		join(projectDir, "cssforge.config.ts"),
+		'export default { spacing: { custom: { size: { value: { 1: "4px" } } } } };',
+	);
+	const result = await session.call(syncPush, {});
+	expect(result.ok && result.value.applied.map((entry) => entry.ok)).toEqual([
+		true,
+		false,
+		false,
+	]);
+	const next = await session.call(syncPlan, {});
+	expect(next.ok && next.value.inbox).toEqual([]);
+	expect(next.ok && next.value.operations.map((op) => op.op)).toEqual([
+		"delete",
+		"delete",
+	]);
+});

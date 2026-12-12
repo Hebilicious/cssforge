@@ -28,7 +28,12 @@ const answer = (id: unknown, result: unknown) =>
 	process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id, result })}\n`);
 const toolResult = (body: unknown) => ({
 	content: [
-		{ type: "text", text: JSON.stringify({ file, contentHash: { tokens: "0" } }) },
+		{
+			type: "text",
+			text: process.argv.includes("--bad-header")
+				? "invalid"
+				: JSON.stringify({ file, contentHash: { tokens: "0" } }),
+		},
 		{ type: "text", text: JSON.stringify(body) },
 	],
 });
@@ -90,6 +95,13 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 	const args = (message.params?.arguments ?? {}) as Record<string, unknown>;
 	appendFileSync(logPath, `${JSON.stringify({ name, arguments: args })}\n`);
 	const tool = tools[name];
+	if (name === "set_tokens" && process.argv.includes("--fail-edits")) {
+		answer(message.id, {
+			isError: true,
+			content: [{ type: "text", text: "Edit batch failed." }],
+		});
+		return;
+	}
 	answer(
 		message.id,
 		tool

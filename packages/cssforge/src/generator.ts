@@ -551,7 +551,7 @@ export function listTokens(
 		[...resolveMap.values()].map((token) => [token.key, token]),
 	);
 	return [...resolveMap.values()].map((token) => {
-		const resolvedValue = resolveTokenValue(token, tokensByCssVariable);
+		const resolvedValue = resolveTokenValue(token, resolveMap, tokensByCssVariable);
 		return {
 			name: token.key,
 			value: token.value,

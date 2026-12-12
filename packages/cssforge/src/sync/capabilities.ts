@@ -145,7 +145,11 @@ export type SyncPlanFailures = SyncReadFailures & {
 };
 /** The failures of `sync.remote.add`. */
 export type RemoteAddFailures = {
-	[Tag in RemoteTags | "UnknownKind" | "InvalidOptions"]: SyncFailure<Tag>;
+	[Tag in
+		| RemoteTags
+		| "InvalidState"
+		| "UnknownKind"
+		| "InvalidOptions"]: SyncFailure<Tag>;
 };
 /** The failures of a decision. */
 export type DecisionFailures = SyncPlanFailures & {
@@ -581,6 +585,7 @@ export const syncRemoteAdd: Capability<
 	output: remoteAddReport,
 	failures: {
 		...remoteFailures,
+		InvalidState: readFailures.InvalidState,
 		UnknownKind: failureSchema("UnknownKind", "The kind of remote is not known."),
 		InvalidOptions: failureSchema(
 			"InvalidOptions",
@@ -592,9 +597,14 @@ export const syncRemoteAdd: Capability<
 			const root = rootOf(context, input);
 			const adapter = adapterOf(context, input.kind);
 			adapter.checkOptions(input.options);
+			const previous = await readState(root, input.name).catch((error: unknown) => {
+				if (error instanceof StateError && error.tag === "RemoteNotConfigured")
+					return undefined;
+				throw error;
+			});
 			return withSession(adapter, signal, async (session) => {
 				const target = await session.resolve(input.file, input.options);
-				const previous = await readState(root, input.name).catch(() => undefined);
+
 				const kept =
 					previous?.kind === input.kind && sameTarget(previous.target, target)
 						? previous

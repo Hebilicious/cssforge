@@ -1,0 +1,9 @@
+{
+  "summary": "Sync design tokens with Paper and review designer changes in an inbox.",
+  "details": "Bind a Paper file with `cssforge sync remote add`, fetch its tokens, preview the plan and push configuration changes. Adopt or reject new tokens and explicitly overwrite edits or deletions. Commit the shared sync state to keep decisions across machines. The commands are also available over MCP and through the typed capabilities API.",
+  "kind": "feature",
+  "changes": {
+    "cssforge": "minor",
+    "tooling": "patch"
+  }
+}

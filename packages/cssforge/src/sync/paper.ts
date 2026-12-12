@@ -118,7 +118,9 @@ const resultOf = <T>(schema: z.ZodType<T>, text: readonly string[], tool: string
 };
 
 const basicInfo = z.object({ fileName: z.string() });
-const fileHeader = z.object({ file: z.object({ id: z.string(), name: z.string() }) });
+const fileHeader = z.object({
+	file: z.object({ id: z.string().min(1), name: z.string() }),
+});
 const tokenList = z.object({
 	tokens: z.array(
 		z.object({
@@ -227,16 +229,10 @@ export function paperAdapter({
 				async resolve(file, options) {
 					checkPaperOptions(options);
 					const text = await call("get_basic_info", { fileId: file });
-					const header = fileHeader.safeParse(JSON.parse(text[0] ?? "null"));
+					const header = resultOf(fileHeader, text.slice(0, 1), "get_basic_info");
 					const info = resultOf(basicInfo, text, "get_basic_info");
-					if (!header.success) {
-						throw new RemoteError(
-							"RemoteFailed",
-							"Paper did not say which file it read.",
-						);
-					}
 					return {
-						file: header.data.file.id,
+						file: header.file.id,
 						fileName: info.fileName,
 						modes: [DEFAULT_MODE],
 						options: {},
@@ -308,11 +304,19 @@ export function paperAdapter({
 							);
 							return entry;
 						});
-						const text = await call("set_tokens", {
-							fileId: target.file,
-							tokens: entries,
-						});
-						report(changes, text, "set_tokens");
+						try {
+							const text = await call("set_tokens", {
+								fileId: target.file,
+								tokens: entries,
+							});
+							report(changes, text, "set_tokens");
+						} catch (error) {
+							// Preserve the first batch so a failed edit cannot turn accepted creates into collisions.
+							if (!(error instanceof RemoteError) || !results.some((result) => result.ok))
+								throw error;
+							for (const operation of changes)
+								results.push({ operation, ok: false, message: error.message });
+						}
 					}
 					return results;
 				},

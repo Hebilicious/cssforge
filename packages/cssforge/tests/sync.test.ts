@@ -911,3 +911,13 @@ test("modes - each mode of a paired color gets its own branch of every light-dar
 		dark: "color-mix(in oklch, oklch(14.5% 0 none), black 5%)",
 	});
 });
+
+test("remote add - rebinding cannot discard an unreadable shared state", async () => {
+	await using session = await pushedSession();
+	const path = join(projectDir, ".cssforge", "sync", "paper.json");
+	await writeFile(path, "{");
+	const result = await session.call(syncRemoteAdd, { file: "F1" });
+	expect(result.ok ? undefined : result.error._tag).toBe("InvalidState");
+	const plan = await session.call(syncPlan, {});
+	expect(plan.ok ? undefined : plan.error._tag).toBe("InvalidState");
+});
