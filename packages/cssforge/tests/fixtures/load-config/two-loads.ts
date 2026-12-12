@@ -2,10 +2,8 @@
  * Loads a config twice in one process, rewriting a token module in between, and
  * prints both loads as JSON.
  *
- * The scenario runs in a plain Node process because `loadConfig` targets Node's
- * module loader: when a test runner transforms imports, the dynamic import
- * inside the loader goes through that runner's module graph instead, so the
- * synchronous module hooks the loader relies on never run.
+ * Run in a plain Node or Bun process so the test runner cannot intercept
+ * imports or substitute its own module cache.
  */
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";

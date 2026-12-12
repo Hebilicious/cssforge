@@ -63,6 +63,10 @@ TypeScript needs the ambient declaration for that import:
 The config and every local module it imports are watch files: editing a token regenerates
 the stylesheet, and a Vite dev server updates it without a page reload.
 
+When Vite runs on Bun 1.4, use the Vite entry point above. Bun discovers watch files
+from the config’s static import graph, including local re-exports. Use literal import
+paths for token files so edits trigger regeneration.
+
 ## Options
 
 ```typescript

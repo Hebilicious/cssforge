@@ -8,7 +8,7 @@ import type { LoadedConfig } from "../src/mod.ts";
 import { loadConfig } from "../src/mod.ts";
 import { childEnv } from "./helpers.ts";
 
-const configSource = `import { size } from "./tokens.ts";
+const configSource = (tokens: string) => `import { size } from "${tokens}";
 import { nestedSize } from "./nested.ts";
 
 export default {
@@ -26,7 +26,7 @@ export default {
 `;
 
 const configFiles = {
-	"cssforge.config.ts": configSource,
+	"cssforge.config.ts": configSource("./tokens.ts"),
 	"tokens.ts": `export const size = "0.5rem";\n`,
 	"nested.ts": `export const nestedSize = "1rem";\n`,
 };
@@ -41,12 +41,14 @@ interface ScenarioResult {
 }
 
 /**
- * Runs the two-loads scenario in a plain Node process. The loader installs
+ * Runs the two-loads scenario outside Vitest. The loader installs
  * process-wide module hooks, and a test runner that transforms imports bypasses
  * them, so the scenario runs the loader the way the CLI and bundler plugins do.
  */
-const runScenario = (dir: string): ScenarioResult => {
-	const result = spawnSync(process.execPath, [scenarioPath, dir], {
+const runScenario = (dir: string, runtime: "node" | "bun" = "node"): ScenarioResult => {
+	const [command, ...args] =
+		runtime === "bun" ? ["proto", "run", "bun", "--"] : [process.execPath];
+	const result = spawnSync(command, [...args, scenarioPath, dir], {
 		encoding: "utf8",
 		env: childEnv,
 	});
@@ -56,7 +58,10 @@ const runScenario = (dir: string): ScenarioResult => {
 		.filter(Boolean)
 		.pop();
 
-	expect(result.status, `the loader scenario failed: ${result.stderr}`).toEqual(0);
+	expect(
+		result.status,
+		`the loader scenario failed: ${result.error ?? result.stderr}`,
+	).toEqual(0);
 
 	if (output === undefined) {
 		throw new Error("the loader scenario printed no result");
@@ -145,6 +150,32 @@ test("loadConfig - re-evaluates a token module the config imports on the next lo
 		expect(first.config.spacing?.custom?.size?.value).toEqual({ 2: "0.5rem", 4: "1rem" });
 		expect(second.config.spacing?.custom?.size?.value).toEqual({ 2: "2rem", 4: "1rem" });
 	});
+});
+
+test("loadConfig - Bun tracks and reloads transitive TypeScript imports", async () => {
+	await inConfigDir(
+		{
+			...configFiles,
+			"cssforge.config.ts": configSource("./index.ts"),
+			"index.ts": 'export { size } from "./tokens.ts";',
+		},
+		async (dir) => {
+			const { first, second } = runScenario(dir, "bun");
+			expect(first.dependencies).toEqual(
+				["cssforge.config.ts", "index.ts", "nested.ts", "tokens.ts"].map((name) =>
+					join(dir, name),
+				),
+			);
+			expect(first.config.spacing?.custom?.size?.value).toEqual({
+				2: "0.5rem",
+				4: "1rem",
+			});
+			expect(second.config.spacing?.custom?.size?.value).toEqual({
+				2: "2rem",
+				4: "1rem",
+			});
+		},
+	);
 });
 
 test("loadConfig - reports the config path when the file does not exist", async () => {
