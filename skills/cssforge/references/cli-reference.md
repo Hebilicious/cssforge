@@ -28,9 +28,7 @@ On a terminal, each command writes text for a person. For a script, in CI or for
 
 ## Token sync
 
-> **Experimental — Paper sync.** Commands, adapter APIs and the sync state format may change between minor releases.
-
-Review changes with `cssforge sync push --dry-run` before pushing.
+Paper sync is [experimental](#experimental-commands).
 
 Sync keeps the tokens of a design file (Paper, through `paper-design mcp`) in sync with the
 config. The config is the source of truth; what the file changes waits in an inbox. The
@@ -41,7 +39,8 @@ State: `.cssforge/sync/<remote>.json` (commit it). Bind with `--name` and select
 - `cssforge sync remote add --file <id or URL> [--name] [--kind paper]`: bind the file. 1 request.
 - `cssforge sync fetch`: read the file, record it, report the plan. 1 request.
 - `cssforge sync plan`: the plan against the last fetch. No request.
-- `cssforge sync push [--dry-run]`: read, send the plan, read back. 1 to 4 requests.
+- `cssforge sync push --dry-run` previews the plan against a fresh fetch without changing Paper. 1 request.
+- `cssforge sync push` reads the file, sends changes and reads back the stored values. 1 to 4 requests.
 - `cssforge sync inbox list`: the items of the last fetch. No request.
 - `cssforge sync inbox adopt --item <id> --path <token path>`: a `new` item becomes the config token at
   the path (add it to the config first). The next push renames it in the file.
@@ -62,7 +61,25 @@ description (`cssforge: palette.brand.500`). Failure tags: `RemoteNotConfigured`
 after one `sync fetch`.
 
 Agent loop: `sync fetch` → read `sync inbox list` → edit the config →
-`sync inbox adopt|reject|overwrite` → `sync plan` → `sync push`.
+`sync inbox adopt|reject|overwrite` → `sync plan` → `sync push --dry-run` → `sync push`.
+
+## Experimental commands
+
+`[Experimental]` in CLI help or the MCP tool list means the command is available without
+an opt-in flag while its behavior is still open to feedback. Flags, results and related
+TypeScript APIs may change between minor releases. For Paper sync, this includes the
+shared state format. Check release notes before upgrading automation.
+
+<details>
+<summary>How maintainers move a command to stable</summary>
+
+Check the behavior callers rely on against public tests. If the command saves state,
+verify that existing files still work or document the migration. Remove the label from
+the shared CLI and MCP description and the `@experimental` tags from the APIs that
+are ready. Refresh the catalog and documentation, verify the published interfaces
+and announce the change in a new release note.
+
+</details>
 
 ## Flags
 
