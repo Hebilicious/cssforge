@@ -150,3 +150,5 @@ export default defineConfig({
 
 It will generate a codeblock below. Therefore, these comments are the source of truth and
 should never be deleted. But they should be updated if the source code changes.
+
+We use Quadratique for issues: every task is an issue there. Use the `quadratique` skill (`.agents/skills/quadratique/SKILL.md`) for anything about tasks.
