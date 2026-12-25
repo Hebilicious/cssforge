@@ -67,7 +67,7 @@ One issue per change that can be reviewed and merged alone, written for someone 
   - With a `checks` move: nothing more to do. If no workflow runs for the landing commit (branch or path filters, `[skip ci]`), move the issue to the `checks` status yourself.
   - Without one: once the default branch's checks pass, `quadratique issue update --issue ABC-12 --revision <revision> --status done`.
   - A failed check leaves the issue in `merged` with a note that names the run: rerun the check, or fix the failure in a new issue and then move this one yourself: only its landing commit counts.
-- A claim whose agent ended: in review, anyone may `quadratique release --issue ABC-12 --reason "..."`; in progress, ask its session or the human.
+- A claim whose agent ended: in review, anyone may `quadratique release --issue ABC-12 --reason "..."`; in progress, ask its session, or release it on what the human said to you in this session: `quadratique release --issue ABC-12 --reason "..." --humanWords "<their words, quoted>" --confidence high`.
 
 ## Blocked
 
