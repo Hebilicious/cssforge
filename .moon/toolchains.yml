@@ -1,8 +1,9 @@
-$schema: "https://moonrepo.dev/schemas/v2/toolchains.json"
+$schema: "https://titon.dev/schemas/v2/toolchains.json"
 
 javascript:
   packageManager: "pnpm"
   inferTasksFromScripts: false
+  syncProjectWorkspaceDependencies: false
 
 node: {}
 

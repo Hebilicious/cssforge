@@ -25,9 +25,10 @@ export TMPDIR="$cloudflare_tmp_dir"
 export PATH="$PROTO_HOME/bin:$PROTO_HOME/shims:$PATH"
 
 if ! command -v proto >/dev/null 2>&1; then
+  proto_version="$(sed -nE 's/^[[:space:]]*proto[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' .prototools | head -n1)"
   curl --fail --location --silent --show-error \
-    https://moonrepo.dev/install/proto.sh \
-    | bash -s -- 0.64.0 --no-modify-profile --no-modify-path --yes
+    https://titon.dev/install/proto.sh \
+    | bash -s -- "${proto_version:-latest}" --no-modify-profile --no-modify-path --yes
 fi
 
 proto trust --yes
