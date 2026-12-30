@@ -1,4 +1,4 @@
-$schema: "https://moonrepo.dev/schemas/workspace.json"
+$schema: "https://titon.dev/schemas/workspace.json"
 
 defaultProject: "cssforge"
 
