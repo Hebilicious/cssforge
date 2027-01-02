@@ -1,4 +1,5 @@
 import type { CSSForgeConfig } from "./config.ts";
+import { type KotlinOptions, renderKotlinTokens } from "./emitters/kotlin.ts";
 import { renderSwiftTokens, type SwiftOptions } from "./emitters/swift.ts";
 import type {
 	ColorFormat,
@@ -690,7 +691,7 @@ export function generateTS(
 	return `export const cssForge = ${forgeValuesString} as const;`;
 }
 
-export type { SwiftOptions };
+export type { KotlinOptions, SwiftOptions };
 
 /**
  * Generates a Swift 6 / SwiftUI + UIKit source file from a CSSForge configuration.
@@ -705,6 +706,24 @@ export function generateSwift(
 ): string {
 	const resolveMap = collectResolveMap(config, options);
 	return renderSwiftTokens(resolveMap, { namespace: options.namespace });
+}
+
+/**
+ * Generates a Kotlin / Jetpack Compose source file from a CSSForge configuration.
+ *
+ * Emits `Color(0xAARRGGBB)` palette constants, `@Immutable` `ThemeColors` sets for
+ * light/dark (and optional high-contrast) themes, `Dp` static dimensions, `Int` ms
+ * durations, and `CubicBezierEasing` curves.
+ */
+export function generateKotlin(
+	config: Partial<CSSForgeConfig>,
+	options: KotlinOptions & GenerateOptions = {},
+): string {
+	const resolveMap = collectResolveMap(config, options);
+	return renderKotlinTokens(resolveMap, {
+		packageName: options.packageName,
+		objectName: options.objectName,
+	});
 }
 
 /**

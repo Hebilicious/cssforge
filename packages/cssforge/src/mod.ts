@@ -11,6 +11,7 @@ import type { CSSForgeConfig } from "./config.ts";
 import { defineConfig } from "./config.ts";
 import {
 	generateCSS,
+	generateKotlin,
 	generateStyleDictionaryJSON,
 	generateSwift,
 	getDiagnostics,
@@ -26,7 +27,11 @@ import { processTypography } from "./modules/typography.ts";
  * The main configuration object for CSSForge.
  */
 export type { CSSForgeConfig };
-export type { StyleDictionaryJSONOptions, SwiftOptions } from "./generator.ts";
+export type {
+	KotlinOptions,
+	StyleDictionaryJSONOptions,
+	SwiftOptions,
+} from "./generator.ts";
 export type {
 	ColorFormat,
 	CubicBezierPoints,
@@ -81,6 +86,13 @@ export {
 	 * @returns The generated Swift source string.
 	 */
 	generateSwift,
+	/**
+	 * Generates a Kotlin / Jetpack Compose token file from a CSSForge configuration.
+	 * @param config The CSSForge configuration.
+	 * @param options The Kotlin and generation options.
+	 * @returns The generated Kotlin source string.
+	 */
+	generateKotlin,
 	/**
 	 * Reports the build warnings for a CSSForge configuration. Warnings never
 	 * fail generation; a configuration that cannot be generated throws instead.

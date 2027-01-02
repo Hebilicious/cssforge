@@ -16,6 +16,7 @@ import chokidar, { type FSWatcher } from "chokidar";
 import {
 	generateCSS,
 	generateJSON,
+	generateKotlin,
 	generateStyleDictionaryJSON,
 	generateSwift,
 	generateTS,
@@ -27,7 +28,14 @@ import type { ColorFormat, Diagnostic, GenerateOptions } from "./lib.ts";
 import { type LoadedConfig, loadConfig } from "./loader.ts";
 
 /** The files CSS Forge can generate. */
-export const outputFormats = ["css", "json", "ts", "style-dictionary", "swift"] as const;
+export const outputFormats = [
+	"css",
+	"json",
+	"ts",
+	"style-dictionary",
+	"swift",
+	"kotlin",
+] as const;
 /** One file CSS Forge can generate. */
 export type OutputFormat = (typeof outputFormats)[number];
 
@@ -48,6 +56,7 @@ export const defaultOutputPaths: Readonly<Record<OutputFormat, string>> = {
 	ts: "./.cssforge/output.ts",
 	"style-dictionary": "./.cssforge/tokens.sd.json",
 	swift: "./.cssforge/Tokens.swift",
+	kotlin: "./.cssforge/Tokens.kt",
 };
 
 /** The default configuration path, relative to the working directory. */
@@ -90,6 +99,8 @@ export interface GenerationSettings {
 	colorFormats?: readonly ColorFormat[];
 	/** How the Style Dictionary output writes token values. The default is `resolved`. */
 	styleDictionaryValueMode?: StyleDictionaryValueMode;
+	/** Optional Kotlin package declaration for Kotlin output, such as `"com.example.tokens"`. */
+	kotlinPackage?: string;
 }
 
 /** Loads the configuration at `configPath`, as a {@link ForgeError} on failure. */
@@ -138,6 +149,11 @@ function render(
 			});
 		case "swift":
 			return generateSwift(config, options);
+		case "kotlin":
+			return generateKotlin(config, {
+				...options,
+				packageName: settings.kotlinPackage,
+			});
 	}
 }
 

@@ -16,7 +16,7 @@ The compact machine-readable route index is available at [`/llms.txt`](/llms.txt
 - **Understand references and config structure:** [Configuration](/guide/configuration)
 - **Configure a token family:** [Colors](/tokens/colors), [Spacing](/tokens/spacing), [Typography](/tokens/typography), or [Primitives](/tokens/primitives)
 - **Run the CLI or call the API:** [Using CSS Forge](/guide/usage)
-- **Read or import the generated CSS, TS, JSON, or Swift:** [Output formats](/guide/output-formats)
+- **Read or import the generated CSS, TS, JSON, Swift, or Kotlin:** [Output formats](/guide/output-formats)
 - **Integrate with a framework:** [Examples](/guide/examples)
 
 ## Repository sources of truth
@@ -38,9 +38,10 @@ Each release publishes the same version to npm and to JSR.
 - Run: the package exposes a `cssforge` executable, so run it directly (`cssforge --mode all`,
   or `npx cssforge --mode all` with npm) to emit the four web outputs (`css`, `json`,
   `style-dictionary`, `ts`). Native formats are opt-in so web projects do not get extra files:
-  run `cssforge --mode swift` (default `./.cssforge/Tokens.swift`, `--swift <path>`) or
-  `cssforge generate --format swift` for SwiftUI/UIKit. `cssforge mcp` serves the same commands
-  to an agent as MCP tools.
+  run `cssforge --mode swift` (default `./.cssforge/Tokens.swift`, `--swift <path>`) for
+  SwiftUI/UIKit or `cssforge --mode kotlin` (default `./.cssforge/Tokens.kt`, `--kotlin <path>`,
+  optional `--kotlin-package <pkg>`) for Jetpack Compose, or `cssforge generate --format swift|kotlin`.
+  `cssforge mcp` serves the same commands to an agent as MCP tools.
 - Paper sync ([experimental](/guide/usage#experimental-commands)): bind a file with `cssforge sync remote add --file <id or URL>`, then run
   `cssforge sync fetch` and review `cssforge sync inbox list` before `cssforge sync push`.
   Commit `.cssforge/sync/<remote>.json` to share decisions.

@@ -33,6 +33,7 @@ const outputsOf = (tempDir: string) => ({
 	ts: join(tempDir, "output.ts"),
 	styleDictionary: join(tempDir, "tokens.sd.json"),
 	swift: join(tempDir, "Tokens.swift"),
+	kotlin: join(tempDir, "Tokens.kt"),
 });
 
 const outputArgs = (paths: ReturnType<typeof outputsOf>) => [
@@ -46,6 +47,8 @@ const outputArgs = (paths: ReturnType<typeof outputsOf>) => [
 	paths.styleDictionary,
 	"--swift",
 	paths.swift,
+	"--kotlin",
+	paths.kotlin,
 ];
 
 test("cli - each supported mode writes only its declared outputs", async () => {
@@ -58,6 +61,7 @@ test("cli - each supported mode writes only its declared outputs", async () => {
 			ts: ["ts"],
 			"style-dictionary": ["styleDictionary"],
 			swift: ["swift"],
+			kotlin: ["kotlin"],
 			all: ["css", "json", "ts", "styleDictionary"],
 		} as const;
 
@@ -99,9 +103,10 @@ test("cli - omitted mode defaults to all", async () => {
 
 		expect(result.status).toEqual(0);
 		expect(result.stderr).toEqual("");
+		const webOutputs = new Set(["css", "json", "ts", "styleDictionary"]);
 		for (const [name, path] of Object.entries(paths)) {
-			expect(existsSync(path), `${path} should exist=${name !== "swift"}`).toEqual(
-				name !== "swift",
+			expect(existsSync(path), `${path} should exist=${webOutputs.has(name)}`).toEqual(
+				webOutputs.has(name),
 			);
 		}
 	} finally {
@@ -127,7 +132,15 @@ test("cli - an unsupported mode fails without touching existing outputs", async 
 		// 3 is the exit code of invalid input in the AcidCat CLI binding.
 		expect(result.status).toEqual(3);
 		expect(result.stderr.includes("--mode must be one of")).toEqual(true);
-		for (const mode of ["css", "json", "ts", "style-dictionary", "swift", "all"]) {
+		for (const mode of [
+			"css",
+			"json",
+			"ts",
+			"style-dictionary",
+			"swift",
+			"kotlin",
+			"all",
+		]) {
 			expect(result.stderr.includes(mode), `stderr should name ${mode}`).toEqual(true);
 		}
 		expect(await readFile(paths.css, "utf8")).toEqual("/* pre-existing css */");

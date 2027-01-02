@@ -163,24 +163,35 @@ const outputPath = (format: OutputFormat, label: string) =>
 		.default(defaultOutputPaths[format])
 		.describe(`The path of the ${label} file.`);
 
+const kotlinPackage = z
+	.string()
+	.min(1)
+	.optional()
+	.describe(
+		'Optional Kotlin package declaration for the generated Kotlin file, such as "com.example.tokens".',
+	);
+
 const buildInput = z.strictObject({
 	...commonShape,
 	mode: oneOf(outputModes)
 		.default("all")
 		.describe(
-			"The output to write: one format, or all web formats (css, json, style-dictionary, ts). Select swift explicitly for SwiftUI/UIKit output.",
+			"The output to write: one format, or all web formats (css, json, style-dictionary, ts). Select swift or kotlin explicitly for native mobile output.",
 		),
 	css: outputPath("css", "CSS"),
 	json: outputPath("json", "JSON"),
 	ts: outputPath("ts", "TypeScript"),
 	"style-dictionary": outputPath("style-dictionary", "Style Dictionary token JSON"),
 	swift: outputPath("swift", "Swift"),
+	kotlin: outputPath("kotlin", "Kotlin"),
+	"kotlin-package": kotlinPackage,
 	"style-dictionary-value-mode": styleDictionaryValueMode,
 });
 
 const generateInput = z.strictObject({
 	...commonShape,
 	format: oneOf(outputFormats).default("css").describe("The output to generate."),
+	"kotlin-package": kotlinPackage,
 	"style-dictionary-value-mode": styleDictionaryValueMode,
 });
 
@@ -281,12 +292,15 @@ export interface BuildInput extends CommonInput {
 	ts: string;
 	"style-dictionary": string;
 	swift: string;
+	kotlin: string;
+	"kotlin-package"?: string;
 	"style-dictionary-value-mode": StyleDictionaryValueMode;
 }
 
 /** The input of `tokens.generate`, with the defaults filled in. */
 export interface GenerateInput extends CommonInput {
 	format: OutputFormat;
+	"kotlin-package"?: string;
 	"style-dictionary-value-mode": StyleDictionaryValueMode;
 }
 
@@ -363,8 +377,10 @@ const buildSettingsOf = (context: ForgeContext, input: BuildInput): BuildSetting
 			ts: path(input.ts),
 			"style-dictionary": path(input["style-dictionary"]),
 			swift: path(input.swift),
+			kotlin: path(input.kotlin),
 		},
 		colorFormats: input["color-formats"],
+		kotlinPackage: input["kotlin-package"],
 		styleDictionaryValueMode: input["style-dictionary-value-mode"],
 	};
 };
@@ -389,7 +405,7 @@ export const tokensBuild: Capability<
 > = capability({
 	id: "tokens.build",
 	description:
-		"Generate the outputs of a CSS Forge configuration and write them to files: CSS custom properties, JSON, TypeScript, Style Dictionary tokens, and Swift (SwiftUI/UIKit). Every output is generated before the first file is written, so an invalid configuration leaves the previous files in place. The result lists the files written and the warnings of the configuration.",
+		"Generate the outputs of a CSS Forge configuration and write them to files: CSS custom properties, JSON, TypeScript, Style Dictionary tokens, Swift (SwiftUI/UIKit), and Kotlin (Jetpack Compose). Every output is generated before the first file is written, so an invalid configuration leaves the previous files in place. The result lists the files written and the warnings of the configuration.",
 	audience: everyone,
 	destructive: true,
 	idempotent: true,
@@ -423,6 +439,7 @@ export const tokensGenerate: Capability<
 			() =>
 				generateOutput(pathIn(context, input)(input.config), input.format, {
 					colorFormats: input["color-formats"],
+					kotlinPackage: input["kotlin-package"],
 					styleDictionaryValueMode: input["style-dictionary-value-mode"],
 				}),
 			readFailureOf,
@@ -521,7 +538,7 @@ export const tokensBuilt: EventDefinition<
 export const cssforge: App<ForgeContext> = defineApp<ForgeContext>({
 	title: "CSS Forge",
 	description:
-		"Generate CSS custom properties, JSON, TypeScript, Style Dictionary, and Swift design tokens from a CSS Forge configuration, and keep the tokens of a design tool in sync with it.",
+		"Generate CSS custom properties, JSON, TypeScript, Style Dictionary, Swift, and Kotlin design tokens from a CSS Forge configuration, and keep the tokens of a design tool in sync with it.",
 	targets: {
 		cli: {
 			surfaces: ["cli"],

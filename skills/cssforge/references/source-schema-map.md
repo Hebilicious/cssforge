@@ -129,12 +129,13 @@ color output settings.
 
 ## Exposed API entrypoint
 
-- `node_modules/@hebilicious/cssforge/src/mod.ts` exports `defineConfig`, `generateCSS`, `generateStyleDictionaryJSON`, `generateSwift`, `getDiagnostics`, `InvalidNameError`, `loadConfig`, the processing helpers,
+- `node_modules/@hebilicious/cssforge/src/mod.ts` exports `defineConfig`, `generateCSS`, `generateStyleDictionaryJSON`, `generateSwift`, `generateKotlin`, `getDiagnostics`, `InvalidNameError`, `loadConfig`, the processing helpers,
   and the config and token types (`CSSForgeConfig`, `MotionConfig`, `MotionDurationSettings`, `ColorFormatConfig`, `ColorMix`, `HexFormatOutputs`,
   `RgbFormatOutputs`, `ColorSettings`, `ColorThemesSettings`, `LightDarkSettings`,
   `LightDarkColorScheme`, `HighContrastSettings`, `ColorFormat`, `HexColorValues`, `RgbColorValues`,
   `TokenColorFormats`, `ThemeSchemeColor`, `TokenThemeSchemes`, `CubicBezierPoints`, `TokenNumeric`,
-  `Diagnostic`, `DiagnosticCode`, `GenerateOptions`, `StyleDictionaryJSONOptions`, `SwiftOptions`).
+  `Diagnostic`, `DiagnosticCode`, `GenerateOptions`, `StyleDictionaryJSONOptions`, `SwiftOptions`,
+  `KotlinOptions`).
 - Static `px`/`rem` lengths (spacing and primitives), motion durations (`ms`/`s`), and
   cubic-Bézier / keyword easings carry `numeric` (`{ px?, ms?, cubicBezier? }`) in JSON,
   TypeScript, and Style Dictionary (`$numeric` / `attributes.numeric`) outputs without
