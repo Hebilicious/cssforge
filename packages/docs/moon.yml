@@ -5,97 +5,100 @@ layer: "application"
 
 dependsOn:
   - "cssforge"
+  - "unplugin"
+
+fileGroups:
+  site:
+    - "src/**/*"
+    - "pages/**/*"
+    - "public/**/*"
+    - "agents.md"
+    - "cssforge.config.ts"
+    - "vite.config.ts"
+    - "package.json"
+    - "/README.md"
+    - "/packages/cssforge/README.md"
+    - "/patches/**/*"
+    - "/pnpm-lock.yaml"
+    - "/pnpm-workspace.yaml"
+    - "/.prototools"
 
 tasks:
-  sync-docs:
-    command: "tsx"
-    args: ["./scripts/sync-readme.ts"]
-    inputs:
-      - "scripts/sync-readme.ts"
-      - "/README.md"
-    outputs:
-      - "contributing.md"
-      - "guide/getting-started.md"
-      - "guide/bundlers.md"
-      - "guide/configuration.md"
-      - "guide/usage.md"
-      - "guide/output-formats.md"
-      - "guide/style-dictionary.md"
-      - "guide/examples.md"
-      - "tokens/colors.md"
-      - "tokens/spacing.md"
-      - "tokens/typography.md"
-      - "tokens/primitives.md"
-    options:
-      runInCI: "affected"
-
-  generate:
-    command: "node"
-    args:
-      - "../cssforge/dist/cli.js"
-      - "--config"
-      - "./cssforge.config.ts"
-      - "--mode"
-      - "css"
-      - "--css"
-      - "./.cssforge/output.css"
+  dev:
+    command: "vite"
     deps:
       - "^:build"
-    inputs:
-      - "cssforge.config.ts"
-    outputs:
-      - ".cssforge/output.css"
-    options:
-      runInCI: "affected"
-
-  dev:
-    command: "vitepress"
-    args: ["dev"]
-    deps:
-      - "~:generate"
-      - "~:sync-docs"
     preset: "server"
     options:
       runInCI: false
 
   build:
-    command: "vitepress"
+    command: "vite"
     args: ["build"]
     deps:
-      - "~:generate"
-      - "~:sync-docs"
+      - "^:build"
       - "cssforge:readme-check"
     inputs:
-      - "**/*"
-      - "/README.md"
-      - "/packages/cssforge/README.md"
+      - "@group(site)"
+      - "$CLOUDFLARE_PREVIEW_BUILD"
     outputs:
-      - ".vitepress/dist"
+      - "dist"
+      - ".cloudflare"
+    options:
+      runInCI: "affected"
+
+  typecheck:
+    command: "tsc"
+    args: ["-p", "."]
+    deps:
+      - "^:build"
+    inputs:
+      - "src/**/*"
+      - "pages/**/*"
+      - "test/**/*"
+      - "vite.config.ts"
+      - "cssforge.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+      - "/pnpm-lock.yaml"
+    options:
+      runInCI: "affected"
+
+  test:
+    command: "node"
+    args: ["--test", "test/"]
+    deps:
+      - "~:build"
+    inputs:
+      - "test/**/*"
+      - "@group(site)"
     options:
       runInCI: "affected"
 
   cloudflare-deploy:
-    command: "wrangler"
-    args: ["deploy"]
+    command: "bash"
+    args: ["-c", "vite build && cf deploy --prebuilt"]
     deps:
-      - "~:build"
+      - "^:build"
+      - "cssforge:readme-check"
     options:
       runInCI: false
       cache: false
       outputStyle: "stream"
 
   cloudflare-preview:
-    command: "wrangler"
-    args: ["versions", "upload"]
+    command: "bash"
+    args: ["-c", "CLOUDFLARE_PREVIEW_BUILD=true vite build && cf previews deploy --prebuilt"]
     deps:
-      - "~:build"
+      - "^:build"
+      - "cssforge:readme-check"
     options:
       runInCI: false
       cache: false
       outputStyle: "stream"
 
   preview:
-    command: "vitepress"
+    command: "vite"
     args: ["preview"]
     deps:
       - "~:build"

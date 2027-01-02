@@ -33,6 +33,7 @@ packages {
     ".vscode/**"
     "example/**"
     "packages/docs/**"
+    "patches/**"
     "skills/**"
     "*.md"
     "LICENSE"

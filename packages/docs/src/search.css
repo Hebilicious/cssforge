@@ -1,0 +1,98 @@
+.search-trigger {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  inline-size: clamp(11rem, 2rem + 14vw, 17rem);
+  block-size: 2.4rem;
+  padding-inline: .75rem .5rem;
+  margin-inline: auto .75rem;
+  color: var(--muted);
+  font-size: .875rem;
+  background: var(--panel);
+  border: 1px solid var(--frame);
+  border-radius: var(--site-radius-small);
+}
+
+kbd {
+  font-size: .75rem;
+  line-height: 1.25rem;
+  min-inline-size: 1.35rem;
+  display: inline-block;
+  padding-inline: .25rem;
+  border-radius: .25rem;
+  text-align: center;
+  border: 1px solid var(--frame);
+  color: var(--prose);
+}
+.search-trigger kbd { margin-inline-start: auto; }
+.search-dialog {
+  inline-size: min(38rem, 100% - 2rem);
+  max-block-size: min(74dvh, 38rem);
+  margin-block: min(12dvh, 8rem) auto;
+  border-radius: var(--site-radius-frame);
+  border-color: var(--frame);
+}
+.search-bar, .search-help {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: 1.25rem;
+  flex: none;
+  color: var(--muted);
+}
+.search-bar { min-block-size: 4.5rem; border-block-end: var(--hairline); }
+.search-bar > .icon { color: var(--accent); }
+.search-bar input {
+  flex: 1;
+  font-size: 1.075rem;
+  color: var(--ink);
+  border-radius: .125rem;
+  padding-block: .375rem;
+}
+.search-bar input::placeholder { color: var(--muted); }
+.results-body { padding: .65rem; }
+.results-body .eyebrow { padding: .625rem .875rem; }
+.search-dialog [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .875rem;
+  border-radius: var(--site-radius-small);
+  color: var(--prose);
+}
+.search-dialog small {
+  display: block;
+  margin-block-end: .25rem;
+  color: var(--muted);
+}
+.search-dialog [role="option"] .icon { visibility: hidden; }
+.search-dialog [aria-selected="true"] {
+  background: var(--raised);
+  color: var(--ink);
+}
+.search-dialog [aria-selected="true"] .icon { visibility: visible; color: var(--link); }
+.search-dialog mark { font-weight: 650; color: var(--link); background: transparent; }
+.search-help {
+  flex-wrap: wrap;
+  border-block-start: var(--hairline);
+  padding-block: .8rem;
+  font-size: .8rem;
+}
+.search-help kbd { margin-inline-end: .2rem; }
+
+@media (width < 42rem) {
+  .search-trigger {
+    inline-size: 2.5rem;
+    margin-inline-end: 0;
+    font-size: 1rem;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    border: 0;
+    color: var(--prose);
+  }
+  .search-trigger :is(span, kbd), .search-help { display: none; }
+  .search-dialog { margin-block-start: 1rem; max-block-size: calc(100dvh - 2rem); }
+}
