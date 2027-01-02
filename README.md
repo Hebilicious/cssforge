@@ -187,7 +187,7 @@ The CLI also writes `./.cssforge/output.ts`, which exports every token as a full
 import { cssForge } from "./.cssforge/output.ts";
 
 // Fully typed token : cssForge.spacing.custom.size["2"] is
-// { key: "--spacing-size-2", value: "0.5rem", variable: "--spacing-size-2: 0.5rem;" }
+// { key: "--spacing-size-2", value: "0.5rem", variable: "--spacing-size-2: 0.5rem;", numeric: { px: 8 } }
 export const spacing2 = cssForge.spacing.custom.size["2"];
 
 export { cssForge };
@@ -310,6 +310,7 @@ The TypeScript and JSON outputs hold the same nested tree. Every leaf is one tok
 | `color` | The generated formats, such as `{ "hex": { "string": "#ff7f50" }, "rgb": { "array": [255, 127, 80] } }` | Reading a palette or theme color as a legacy or native value without converting it. Present when formats are configured, on the palette or the color, or added by `colorFormats` |
 | `gamutMapped` | `true` when the color is outside sRGB | Knowing which colors the browser paints differently from the authored value. Absent inside sRGB, and absent when no format is generated |
 | `schemes` | `{ light, dark, highContrast?: { light, dark } }` per-scheme values and resolved color formats | Reading per-scheme resolved colors of a `lightDark` (and optional `highContrast`) paired theme token without parsing `light-dark(...)` |
+| `numeric` | `{ px?: number, ms?: number, cubicBezier?: [x1, y1, x2, y2] }` parsed numeric values | Reading static lengths in pixels (resolving `rem` with the configured base, default 16), motion durations in milliseconds, and cubic-Bézier control points without regex-parsing CSS strings |
 
 A level with one child is collapsed, so `palette: { value: { coral: ... } }` becomes
 `cssForge.palette.coral`. Numeric and `@` keys stay strings:

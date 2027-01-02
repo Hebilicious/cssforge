@@ -201,11 +201,13 @@ test("quick start - documented usage matches generated tokens and output paths",
 			key: string;
 			value: string;
 			variable: string;
+			numeric?: { px?: number };
 		};
 		expect(token).toEqual({
 			key: "--spacing-size-2",
 			value: "0.5rem",
 			variable: "--spacing-size-2: 0.5rem;",
+			numeric: { px: 8 },
 		});
 	} finally {
 		await rm(projectDir, { recursive: true, force: true });

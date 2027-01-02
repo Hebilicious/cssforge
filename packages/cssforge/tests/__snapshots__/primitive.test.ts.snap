@@ -17,6 +17,9 @@ exports[`processPrimitives - processes button with variables 2`] = `
     "primitives.button.small.width",
     {
       "key": "--button-small-width",
+      "numeric": {
+        "px": 120,
+      },
       "sourcePath": "primitives.button.small.width",
       "tier": "primitive",
       "type": "component",
@@ -28,6 +31,9 @@ exports[`processPrimitives - processes button with variables 2`] = `
     "primitives.button.small.height",
     {
       "key": "--button-small-height",
+      "numeric": {
+        "px": 40,
+      },
       "sourcePath": "primitives.button.small.height",
       "tier": "primitive",
       "type": "component",
@@ -53,6 +59,9 @@ exports[`processPrimitives - processes button with variables 2`] = `
     "primitives.button.small.radius",
     {
       "key": "--button-small-radius",
+      "numeric": {
+        "px": 8,
+      },
       "sourcePath": "primitives.button.small.radius",
       "tier": "primitive",
       "type": "component",
@@ -96,6 +105,9 @@ exports[`processPrimitives - processes buttons with settings 2`] = `
     "primitives.button.small.width",
     {
       "key": "--button-small-width",
+      "numeric": {
+        "px": 120,
+      },
       "sourcePath": "primitives.button.small.width",
       "tier": "primitive",
       "type": "component",
@@ -107,6 +119,9 @@ exports[`processPrimitives - processes buttons with settings 2`] = `
     "primitives.button.small.height",
     {
       "key": "--button-small-height",
+      "numeric": {
+        "px": 40,
+      },
       "sourcePath": "primitives.button.small.height",
       "tier": "primitive",
       "type": "component",
@@ -118,6 +133,9 @@ exports[`processPrimitives - processes buttons with settings 2`] = `
     "primitives.button.small.radius",
     {
       "key": "--button-small-radius",
+      "numeric": {
+        "px": 8,
+      },
       "sourcePath": "primitives.button.small.radius",
       "tier": "primitive",
       "type": "component",
@@ -129,6 +147,9 @@ exports[`processPrimitives - processes buttons with settings 2`] = `
     "primitives.button.big.width",
     {
       "key": "--button-big-width",
+      "numeric": {
+        "px": 240,
+      },
       "sourcePath": "primitives.button.big.width",
       "tier": "primitive",
       "type": "component",
@@ -140,6 +161,9 @@ exports[`processPrimitives - processes buttons with settings 2`] = `
     "primitives.button.big.height",
     {
       "key": "--button-big-height",
+      "numeric": {
+        "px": 80,
+      },
       "sourcePath": "primitives.button.big.height",
       "tier": "primitive",
       "type": "component",
@@ -151,6 +175,9 @@ exports[`processPrimitives - processes buttons with settings 2`] = `
     "primitives.button.big.radius",
     {
       "key": "--button-big-radius",
+      "numeric": {
+        "px": 16,
+      },
       "sourcePath": "primitives.button.big.radius",
       "tier": "primitive",
       "type": "component",

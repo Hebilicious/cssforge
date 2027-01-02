@@ -157,6 +157,29 @@ export function pxToRem({ value, rem = 16 }: { value: string; rem?: number }): s
 	return result;
 }
 
+const staticLengthPattern = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem)$/i;
+
+/**
+ * Parses a standalone static CSS `px` or `rem` length into its numeric pixel value,
+ * resolving `rem` using `rem` (default `16`). Returns `undefined` for compound values,
+ * CSS functions (`calc()`, `clamp()`, `var()`), percentages, or other units.
+ */
+export function parseStaticLengthPx(
+	value: string,
+	rem = 16,
+	allowBareZero = false,
+): number | undefined {
+	const trimmed = value.trim();
+	if (allowBareZero && trimmed === "0") return 0;
+	const match = staticLengthPattern.exec(trimmed);
+	if (!match) return undefined;
+	const amount = Number(match[1]);
+	if (!Number.isFinite(amount)) return undefined;
+	const px = match[2].toLowerCase() === "rem" ? amount * rem : amount;
+	const rounded = Number(px.toFixed(6));
+	return rounded === 0 ? 0 : rounded;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 

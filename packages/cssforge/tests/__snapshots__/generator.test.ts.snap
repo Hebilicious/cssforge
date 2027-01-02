@@ -53,12 +53,18 @@ exports[`generateStyleDictionaryJSON - preserves references and resolved values 
           "value": "var(--button-default-color)",
         },
         "padding": {
+          "$numeric": {
+            "px": 8,
+          },
           "$reference": "spacing.custom.size.2",
           "$resolvedValue": "0.5rem",
           "$tier": "semantic",
           "attributes": {
             "cssVariable": "--button-default-padding",
             "cssVariableReference": "var(--button-default-padding)",
+            "numeric": {
+              "px": 8,
+            },
             "referencePaths": [
               "spacing.custom.size.2",
             ],
@@ -76,11 +82,17 @@ exports[`generateStyleDictionaryJSON - preserves references and resolved values 
     "custom": {
       "size": {
         "2": {
+          "$numeric": {
+            "px": 8,
+          },
           "$resolvedValue": "0.5rem",
           "$tier": "primitive",
           "attributes": {
             "cssVariable": "--spacing-size-2",
             "cssVariableReference": "var(--spacing-size-2)",
+            "numeric": {
+              "px": 8,
+            },
             "resolvedValue": "0.5rem",
             "sourcePath": "spacing.custom.size.2",
             "tailwindVariable": "--spacing-size-2",

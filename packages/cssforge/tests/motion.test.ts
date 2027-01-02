@@ -71,6 +71,7 @@ test("motion - processMotion resolves motion.<kind>.<group>.<name> paths", () =>
 			key: "--motion-duration-ui-press",
 			value: "120ms",
 			variable: "--motion-duration-ui-press: 120ms;",
+			numeric: { ms: 120 },
 			sourcePath: "motion.duration.ui.press",
 			type: "duration",
 			tier: "primitive",
@@ -79,6 +80,7 @@ test("motion - processMotion resolves motion.<kind>.<group>.<name> paths", () =>
 			key: "--motion-easing-ui-out",
 			value: "ease-out",
 			variable: "--motion-easing-ui-out: ease-out;",
+			numeric: { cubicBezier: [0, 0, 0.58, 1] },
 			sourcePath: "motion.easing.ui.out",
 			type: "easing",
 			tier: "primitive",
@@ -165,6 +167,7 @@ test("motion - JSON, TypeScript and Style Dictionary outputs carry the tokens", 
 		key: "--motion-duration-ui-press",
 		value: "120ms",
 		variable: "--motion-duration-ui-press: 120ms;",
+		numeric: { ms: 120 },
 	});
 	expect(generateTS(config).includes('"key": "--motion-easing-ui-out"')).toBeTruthy();
 
