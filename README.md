@@ -307,8 +307,9 @@ The TypeScript and JSON outputs hold the same nested tree. Every leaf is one tok
 | `key` | The CSS custom property, such as `--palette-coral-100` | Building a `var()` string, or looking a token up by name |
 | `value` | The CSS value, such as `oklch(...)`, `0.5rem`, or `clamp(...)` | Passing a color, a length, or a font size to anything that accepts CSS |
 | `variable` | The full declaration, such as `--palette-coral-100: oklch(...);` | Injecting a declaration into a style tag or a shadow root |
-| `color` | The generated formats, such as `{ "hex": { "string": "#ff7f50" }, "rgb": { "array": [255, 127, 80] } }` | Reading a palette color as a legacy value without converting it. Present when formats are configured, on the palette or the color, or added by `colorFormats` |
+| `color` | The generated formats, such as `{ "hex": { "string": "#ff7f50" }, "rgb": { "array": [255, 127, 80] } }` | Reading a palette or theme color as a legacy or native value without converting it. Present when formats are configured, on the palette or the color, or added by `colorFormats` |
 | `gamutMapped` | `true` when the color is outside sRGB | Knowing which colors the browser paints differently from the authored value. Absent inside sRGB, and absent when no format is generated |
+| `schemes` | `{ light, dark, highContrast?: { light, dark } }` per-scheme values and resolved color formats | Reading per-scheme resolved colors of a `lightDark` (and optional `highContrast`) paired theme token without parsing `light-dark(...)` |
 
 A level with one child is collapsed, so `palette: { value: { coral: ... } }` becomes
 `cssForge.palette.coral`. Numeric and `@` keys stay strings:
@@ -1052,6 +1053,15 @@ color-scheme: light dark;
 - The `light-dark()` value reaches the CSS, the JSON and TypeScript tokens and the Style
   Dictionary output, whose resolved value substitutes both schemes' colors. The
   `color-scheme` declarations reach the CSS only.
+- When color formats are configured (on `palette.settings.color.formats`, a palette color,
+  or via `colorFormats`), semantic theme tokens inherit resolved `color` / `gamutMapped`
+  metadata in JSON, TypeScript and Style Dictionary outputs, and `lightDark` paired tokens
+  expose structured per-scheme `schemes` (`{ light, dark }`).
+- Add optional `theme.settings.highContrast: { light, dark }` alongside `lightDark` to pair
+  two high-contrast themes with the same colors, variants and `variantNameOnly` flags (and
+  no `selector` or `atRule`). CSS emits `@media (prefers-contrast: more)` overrides at
+  `:root`, and JSON, TypeScript and Style Dictionary outputs include
+  `schemes.highContrast: { light, dark }`.
 - `light-dark()` only accepts colors, so pair color values only.
 - Add `<meta name="color-scheme" content="light dark">` to the page `<head>`, so the
   browser picks the scheme before the CSS loads.

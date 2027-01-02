@@ -4,7 +4,11 @@
 
 - Palette tokens under `colors.palette.value`.
 - Supports color formats like hex/rgb/hsl/oklch and string values.
-- Themes and gradients can reference palette entries with `variables` maps.
+- Themes and gradients can reference palette entries with `variables` maps. When sRGB color
+  formats are enabled, theme tokens inherit resolved `color`/`gamutMapped` metadata, and
+  `theme.settings.lightDark` (with optional `theme.settings.highContrast: { light, dark }`)
+  emits `light-dark()` / `@media (prefers-contrast: more)` CSS plus per-scheme `schemes` in
+  JSON, TS and Style Dictionary outputs.
 - `settings.color.formats` generates sRGB values alongside `oklch()`. `hex` produces
   `string`, `digits`, `number`, `argbString`, `argbDigits` and `argbNumber` (8-digit
   `0xAARRGGBB`); `rgb` produces `string`, `array` and `floatArray` (normalized `0..1` sRGB

@@ -3,10 +3,13 @@ import type {
 	ColorFormat,
 	Diagnostic,
 	GenerateOptions,
+	ThemeSchemeColor,
 	TokenColorFormats,
+	TokenThemeSchemes,
 } from "./lib.ts";
 import {
 	getReferenceTargets,
+	getSchemeReferenceTargets,
 	getTokenScope,
 	type Output,
 	type ResolvedToken,
@@ -29,6 +32,8 @@ type CssValue = {
 	color?: TokenColorFormats;
 	/** Whether the color is outside sRGB, so its sRGB values were gamut mapped. */
 	gamutMapped?: boolean;
+	/** Per-scheme resolved color metadata for paired `lightDark` (and optional `highContrast`) theme tokens. */
+	schemes?: TokenThemeSchemes;
 };
 
 type ForgeValue = {
@@ -72,6 +77,8 @@ type StyleDictionaryToken = {
 		color?: TokenColorFormats;
 		/** Whether the color is outside sRGB, so its sRGB values were gamut mapped. */
 		gamutMapped?: boolean;
+		/** Per-scheme resolved color metadata for paired `lightDark` (and optional `highContrast`) theme tokens. */
+		schemes?: TokenThemeSchemes;
 		sourcePath: string;
 		referencePaths?: string[];
 	};
@@ -80,6 +87,7 @@ type StyleDictionaryToken = {
 	$resolvedValue: string;
 	$color?: TokenColorFormats;
 	$gamutMapped?: boolean;
+	$schemes?: TokenThemeSchemes;
 };
 
 type StyleDictionaryValue = {
@@ -291,6 +299,7 @@ export function createForgeValues(
 					variable: token.variable,
 					...(token.color ? { color: token.color } : {}),
 					...(token.gamutMapped ? { gamutMapped: true } : {}),
+					...(token.schemes ? { schemes: token.schemes } : {}),
 				},
 			] satisfies Input,
 	);
@@ -451,6 +460,68 @@ const inferValueKind = (
 	return fallback;
 };
 
+const resolveSchemeColor = (
+	scheme: ThemeSchemeColor,
+	tokensByPath: ResolveMap,
+	tokensByCssVariable: Map<string, ResolvedToken>,
+	seen: ReadonlySet<string>,
+): ThemeSchemeColor => {
+	const targets = getSchemeReferenceTargets(scheme);
+	let referenceIndex = 0;
+	return {
+		value: replaceCssVariableReferences(scheme.value, (cssVariable, match) => {
+			const path = targets?.[referenceIndex++];
+			const referencedToken =
+				(path && tokensByPath.get(path)) || tokensByCssVariable.get(cssVariable);
+			if (!referencedToken || seen.has(referencedToken.sourcePath)) return match;
+			return resolveTokenValue(
+				referencedToken,
+				tokensByPath,
+				tokensByCssVariable,
+				new Set([...seen, referencedToken.sourcePath]),
+			);
+		}),
+		...(scheme.color ? { color: scheme.color } : {}),
+		...(scheme.gamutMapped ? { gamutMapped: true } : {}),
+	};
+};
+
+const resolveTokenSchemes = (
+	token: ResolvedToken,
+	tokensByPath: ResolveMap,
+	tokensByCssVariable: Map<string, ResolvedToken>,
+): TokenThemeSchemes | undefined => {
+	if (!token.schemes) return undefined;
+	const seen = new Set([token.sourcePath]);
+	return {
+		light: resolveSchemeColor(
+			token.schemes.light,
+			tokensByPath,
+			tokensByCssVariable,
+			seen,
+		),
+		dark: resolveSchemeColor(token.schemes.dark, tokensByPath, tokensByCssVariable, seen),
+		...(token.schemes.highContrast
+			? {
+					highContrast: {
+						light: resolveSchemeColor(
+							token.schemes.highContrast.light,
+							tokensByPath,
+							tokensByCssVariable,
+							seen,
+						),
+						dark: resolveSchemeColor(
+							token.schemes.highContrast.dark,
+							tokensByPath,
+							tokensByCssVariable,
+							seen,
+						),
+					},
+				}
+			: {}),
+	};
+};
+
 /**
  * Generates a Style Dictionary-readable token JSON string.
  *
@@ -482,6 +553,7 @@ export function generateStyleDictionaryJSON(
 
 	const styleDictionaryValues = outputTokens.reduce((acc, { outputPath, token }) => {
 		const resolvedValue = resolveTokenValue(token, resolveMap, tokensByCssVariable);
+		const resolvedSchemes = resolveTokenSchemes(token, resolveMap, tokensByCssVariable);
 		const cssVariableReference = `var(${token.key})`;
 		const referencePaths = token.referencePaths?.map(toStyleDictionaryPath);
 		const tier = token.tier ?? (referencePaths?.length ? "semantic" : "primitive");
@@ -495,6 +567,7 @@ export function generateStyleDictionaryJSON(
 				resolvedValue,
 				...(token.color ? { color: token.color } : {}),
 				...(token.gamutMapped ? { gamutMapped: true } : {}),
+				...(resolvedSchemes ? { schemes: resolvedSchemes } : {}),
 				sourcePath: toStyleDictionaryPath(token.sourcePath),
 				...(referencePaths ? { referencePaths } : {}),
 			},
@@ -503,6 +576,7 @@ export function generateStyleDictionaryJSON(
 			$resolvedValue: resolvedValue,
 			...(token.color ? { $color: token.color } : {}),
 			...(token.gamutMapped ? { $gamutMapped: true } : {}),
+			...(resolvedSchemes ? { $schemes: resolvedSchemes } : {}),
 		};
 		const nestedObject = createNestedStyleDictionaryObject(
 			outputPath.split("."),

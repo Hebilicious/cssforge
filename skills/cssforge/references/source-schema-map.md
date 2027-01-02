@@ -102,18 +102,30 @@ color output settings.
 - Emitted as `color-mix(in oklch, <from>, <with> <amount>%)`. A palette mix with `formats`
   gets its sRGB values from a static OKLCH mix.
 
-## Light/dark themes
+## Light/dark and high-contrast themes
 
-- `ColorThemesSettings`, `LightDarkSettings` and `LightDarkColorScheme` in
-  `node_modules/@hebilicious/cssforge/src/modules/colors.ts`, re-exported from `mod.ts`.
+- `ColorThemesSettings`, `LightDarkSettings`, `LightDarkColorScheme` and
+  `HighContrastSettings` in `node_modules/@hebilicious/cssforge/src/modules/colors.ts`,
+  re-exported from `mod.ts` alongside `ThemeSchemeColor` and `TokenThemeSchemes`.
 - `colors.theme.settings.lightDark: { light, dark, colorScheme? }` names two themes, and needs
   the `theme: { value, settings }` form. `colorScheme: { light?, dark? }` takes selectors.
+- Optional `colors.theme.settings.highContrast: { light, dark }` requires `lightDark`, pairs
+  two distinct high-contrast themes with identical color/variant keys and `variantNameOnly`
+  flags (no `selector` or `atRule`), emits `@media (prefers-contrast: more)` overrides at
+  `:root`, and adds `schemes.highContrast: { light, dark }` to JSON, TS and Style Dictionary
+  tokens.
 - Each paired color is emitted once at `:root` as `light-dark(<light>, <dark>)`, keyed
   `--theme-<color>-<variant>` (or `--<variant>` with `variantNameOnly`) at the path
   `theme.<color>.<variant>`, with `color-scheme: light dark` and one rule per `colorScheme`
   selector.
+- When sRGB color formats are configured (or passed via `colorFormats`), theme tokens
+  referencing palette colors or `color-mix()` carry resolved `color` / `gamutMapped` metadata
+  (and paired `lightDark` tokens carry per-scheme `schemes`) in JSON, TS and Style Dictionary
+  outputs.
 - Rejected: different color/variant sets, a `selector`/`atRule` on a paired theme,
-  `variantNameOnly` differing between the pair, a paired color named like another theme.
+  `variantNameOnly` differing between paired themes, `highContrast` without `lightDark`,
+  duplicate theme names across `lightDark` / `highContrast`, or a paired color named like
+  another unpaired theme.
 
 ## Exposed API entrypoint
 

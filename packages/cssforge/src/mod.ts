@@ -29,7 +29,9 @@ export type {
 	GenerateOptions,
 	HexColorValues,
 	RgbColorValues,
+	ThemeSchemeColor,
 	TokenColorFormats,
+	TokenThemeSchemes,
 } from "./lib.ts";
 export type { LoadedConfig } from "./loader.ts";
 export type {
@@ -38,6 +40,7 @@ export type {
 	ColorSettings,
 	ColorThemesSettings,
 	HexFormatOutputs,
+	HighContrastSettings,
 	LightDarkColorScheme,
 	LightDarkSettings,
 	PaletteColorSettings,
