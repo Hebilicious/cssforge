@@ -9,7 +9,12 @@
 
 import type { CSSForgeConfig } from "./config.ts";
 import { defineConfig } from "./config.ts";
-import { generateCSS, generateStyleDictionaryJSON, getDiagnostics } from "./generator.ts";
+import {
+	generateCSS,
+	generateStyleDictionaryJSON,
+	generateSwift,
+	getDiagnostics,
+} from "./generator.ts";
 import { InvalidNameError } from "./helpers.ts";
 import { loadConfig } from "./loader.ts";
 import { processColors } from "./modules/colors.ts";
@@ -21,7 +26,7 @@ import { processTypography } from "./modules/typography.ts";
  * The main configuration object for CSSForge.
  */
 export type { CSSForgeConfig };
-export type { StyleDictionaryJSONOptions } from "./generator.ts";
+export type { StyleDictionaryJSONOptions, SwiftOptions } from "./generator.ts";
 export type {
 	ColorFormat,
 	CubicBezierPoints,
@@ -69,6 +74,13 @@ export {
 	 * @returns The generated Style Dictionary-readable JSON string.
 	 */
 	generateStyleDictionaryJSON,
+	/**
+	 * Generates a Swift 6 / SwiftUI + UIKit token file from a CSSForge configuration.
+	 * @param config The CSSForge configuration.
+	 * @param options The Swift and generation options.
+	 * @returns The generated Swift source string.
+	 */
+	generateSwift,
 	/**
 	 * Reports the build warnings for a CSSForge configuration. Warnings never
 	 * fail generation; a configuration that cannot be generated throws instead.

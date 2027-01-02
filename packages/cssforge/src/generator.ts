@@ -1,4 +1,5 @@
 import type { CSSForgeConfig } from "./config.ts";
+import { renderSwiftTokens, type SwiftOptions } from "./emitters/swift.ts";
 import type {
 	ColorFormat,
 	Diagnostic,
@@ -687,6 +688,23 @@ export function generateTS(
 	const forgeValues = createForgeValues(config, options);
 	const forgeValuesString = JSON.stringify(forgeValues, null, 2);
 	return `export const cssForge = ${forgeValuesString} as const;`;
+}
+
+export type { SwiftOptions };
+
+/**
+ * Generates a Swift 6 / SwiftUI + UIKit source file from a CSSForge configuration.
+ *
+ * Emits palette colors, dynamic `UIColor { traits in ... }` theme colors (light/dark
+ * and optional high-contrast), `CGFloat` static dimensions, and `TimeInterval` /
+ * `Animation.timingCurve(...)` motion helpers.
+ */
+export function generateSwift(
+	config: Partial<CSSForgeConfig>,
+	options: SwiftOptions & GenerateOptions = {},
+): string {
+	const resolveMap = collectResolveMap(config, options);
+	return renderSwiftTokens(resolveMap, { namespace: options.namespace });
 }
 
 /**

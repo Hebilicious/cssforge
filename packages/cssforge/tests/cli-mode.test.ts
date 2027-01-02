@@ -32,6 +32,7 @@ const outputsOf = (tempDir: string) => ({
 	json: join(tempDir, "output.json"),
 	ts: join(tempDir, "output.ts"),
 	styleDictionary: join(tempDir, "tokens.sd.json"),
+	swift: join(tempDir, "Tokens.swift"),
 });
 
 const outputArgs = (paths: ReturnType<typeof outputsOf>) => [
@@ -43,6 +44,8 @@ const outputArgs = (paths: ReturnType<typeof outputsOf>) => [
 	paths.ts,
 	"--style-dictionary",
 	paths.styleDictionary,
+	"--swift",
+	paths.swift,
 ];
 
 test("cli - each supported mode writes only its declared outputs", async () => {
@@ -54,6 +57,7 @@ test("cli - each supported mode writes only its declared outputs", async () => {
 			json: ["json"],
 			ts: ["ts"],
 			"style-dictionary": ["styleDictionary"],
+			swift: ["swift"],
 			all: ["css", "json", "ts", "styleDictionary"],
 		} as const;
 
@@ -95,8 +99,10 @@ test("cli - omitted mode defaults to all", async () => {
 
 		expect(result.status).toEqual(0);
 		expect(result.stderr).toEqual("");
-		for (const path of Object.values(paths)) {
-			expect(existsSync(path), `${path} should exist`).toEqual(true);
+		for (const [name, path] of Object.entries(paths)) {
+			expect(existsSync(path), `${path} should exist=${name !== "swift"}`).toEqual(
+				name !== "swift",
+			);
 		}
 	} finally {
 		await rm(tempDir, { recursive: true, force: true });
@@ -121,7 +127,7 @@ test("cli - an unsupported mode fails without touching existing outputs", async 
 		// 3 is the exit code of invalid input in the AcidCat CLI binding.
 		expect(result.status).toEqual(3);
 		expect(result.stderr.includes("--mode must be one of")).toEqual(true);
-		for (const mode of ["css", "json", "ts", "style-dictionary", "all"]) {
+		for (const mode of ["css", "json", "ts", "style-dictionary", "swift", "all"]) {
 			expect(result.stderr.includes(mode), `stderr should name ${mode}`).toEqual(true);
 		}
 		expect(await readFile(paths.css, "utf8")).toEqual("/* pre-existing css */");

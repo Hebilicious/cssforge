@@ -279,9 +279,12 @@ tools.
 | TypeScript module | `ts` | `./.cssforge/output.ts` | `--ts` | Importing token values into TS/JS |
 | JSON | `json` | `./.cssforge/output.json` | `--json` | Any tool that reads JSON |
 | Style Dictionary tokens | `style-dictionary` | `./.cssforge/tokens.sd.json` | `--style-dictionary` | Style Dictionary and compatible tools |
+| Swift (SwiftUI / UIKit) | `swift` | `./.cssforge/Tokens.swift` | `--swift` | iOS / Apple apps using SwiftUI `Color`, `CGFloat`, `TimeInterval`, and `Animation` |
 
-`--mode all` is the default and writes all four files. Every other mode writes one format, so
-run the command once per mode. Style Dictionary has its own section,
+`--mode all` is the default and writes the four web files (`css`, `json`, `style-dictionary`,
+and `ts`). Native formats such as `swift` are opt-in so web-only projects are not polluted
+with extra files; run `cssforge --mode swift` (or `cssforge generate --format swift`) when
+targeting Apple platforms. Style Dictionary has its own section,
 [Style Dictionary JSON](#style-dictionary-json).
 
 ### Token objects in TypeScript and JSON

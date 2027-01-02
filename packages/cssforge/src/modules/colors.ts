@@ -22,6 +22,7 @@ import {
 	getResolvedVariablesMap,
 	normalizeTokenPath,
 	type Output,
+	type ResolvedToken,
 	type ResolveMap,
 	ROOT_SCOPE,
 	resolveTokenAliases,
@@ -653,7 +654,51 @@ const toUnitFloat = (coord: number) => {
 
 const toHexByte = (byte: number) => byte.toString(16).padStart(2, "0");
 
-/** The color channels in the sRGB gamut, through the CSS gamut mapping algorithm. */
+/** Canonical sRGB representation of a color for native emitters (Swift/Kotlin). */
+export interface NativeColorData {
+	/** Normalized `0..1` sRGB channels `[r, g, b, a]`. */
+	floats: readonly [number, number, number, number];
+	/** 8-digit uppercase ARGB hex digits (`AARRGGBB`), with opaque alpha `FF`. */
+	argbHex: string;
+}
+
+/** Per-scheme canonical sRGB representations for a paired theme token. */
+export interface NativeThemeSchemes {
+	light?: NativeColorData;
+	dark?: NativeColorData;
+	highContrast?: {
+		light?: NativeColorData;
+		dark?: NativeColorData;
+	};
+}
+
+/** Native color metadata attached to resolved color tokens without altering JSON/TS shape. */
+export interface TokenNativeColor {
+	color?: NativeColorData;
+	schemes?: NativeThemeSchemes;
+}
+
+const nativeColorRegistry = new WeakMap<ResolvedToken, TokenNativeColor>();
+
+/** Reads the canonical native sRGB color metadata attached to a resolved token, if any. */
+export const getNativeColor = (token: ResolvedToken): TokenNativeColor | undefined =>
+	nativeColorRegistry.get(token);
+
+const withNativeColor = <T extends ResolvedToken>(
+	token: T,
+	data: TokenNativeColor | undefined,
+): T => {
+	if (data && (data.color || data.schemes)) nativeColorRegistry.set(token, data);
+	return token;
+};
+
+const toNativeColorData = (color: Color): NativeColorData => {
+	const srgb = toSrgb(color);
+	return {
+		floats: [srgb.floats[0], srgb.floats[1], srgb.floats[2], toUnitFloat(srgb.alpha)],
+		argbHex: argbHexDigits(srgb).toUpperCase(),
+	};
+};
 const toSrgb = (color: Color): SrgbColor => {
 	const srgb = color.to("srgb");
 	const mapped = !srgb.inGamut("srgb");
@@ -1465,22 +1510,25 @@ export function processColors(
 
 				resolveMap.set(
 					`${moduleKey}.${colorName}.${variantId}`,
-					withTokenScope(
-						withReferenceTargets(
-							{
-								key,
-								value,
-								variable,
-								...(generated ? { color: generated.values } : {}),
-								...(generated?.gamutMapped ? { gamutMapped: true } : {}),
-								sourcePath: `${moduleKey}.${colorName}.${variantId}`,
-								...(referencePaths ? { referencePaths } : {}),
-								type: "color",
-								tier: referencePaths ? "semantic" : "primitive",
-							},
-							targets,
+					withNativeColor(
+						withTokenScope(
+							withReferenceTargets(
+								{
+									key,
+									value,
+									variable,
+									...(generated ? { color: generated.values } : {}),
+									...(generated?.gamutMapped ? { gamutMapped: true } : {}),
+									sourcePath: `${moduleKey}.${colorName}.${variantId}`,
+									...(referencePaths ? { referencePaths } : {}),
+									type: "color",
+									tier: referencePaths ? "semantic" : "primitive",
+								},
+								targets,
+							),
+							handler.scope,
 						),
-						handler.scope,
+						color ? { color: toNativeColorData(color) } : undefined,
 					),
 				);
 			}
@@ -1729,28 +1777,32 @@ export function processColors(
 				color?: TokenColorFormats;
 				gamutMapped?: boolean;
 				schemes?: TokenThemeSchemes;
+				native?: TokenNativeColor;
 			} = {},
 		) => {
 			const variable = `${key}: ${value};`;
 			resolveMap.set(
 				path,
-				withTokenScope(
-					withReferenceTargets(
-						{
-							key,
-							value,
-							variable,
-							...(extra.color ? { color: extra.color } : {}),
-							...(extra.gamutMapped ? { gamutMapped: true } : {}),
-							...(extra.schemes ? { schemes: extra.schemes } : {}),
-							sourcePath: path,
-							...(referencePaths ? { referencePaths } : {}),
-							type: "color",
-							tier: referencePaths ? "semantic" : "primitive",
-						},
-						targets,
+				withNativeColor(
+					withTokenScope(
+						withReferenceTargets(
+							{
+								key,
+								value,
+								variable,
+								...(extra.color ? { color: extra.color } : {}),
+								...(extra.gamutMapped ? { gamutMapped: true } : {}),
+								...(extra.schemes ? { schemes: extra.schemes } : {}),
+								sourcePath: path,
+								...(referencePaths ? { referencePaths } : {}),
+								type: "color",
+								tier: referencePaths ? "semantic" : "primitive",
+							},
+							targets,
+						),
+						scope,
 					),
-					scope,
+					extra.native,
 				),
 			);
 			return variable;
@@ -1924,6 +1976,33 @@ export function processColors(
 							: {}),
 					};
 
+					const nativeSchemes: NativeThemeSchemes | undefined =
+						lightVariant.color ||
+						darkVariant.color ||
+						hcLightVariant?.color ||
+						hcDarkVariant?.color
+							? {
+									...(lightVariant.color
+										? { light: toNativeColorData(lightVariant.color) }
+										: {}),
+									...(darkVariant.color
+										? { dark: toNativeColorData(darkVariant.color) }
+										: {}),
+									...(hcLightVariant?.color || hcDarkVariant?.color
+										? {
+												highContrast: {
+													...(hcLightVariant?.color
+														? { light: toNativeColorData(hcLightVariant.color) }
+														: {}),
+													...(hcDarkVariant?.color
+														? { dark: toNativeColorData(hcDarkVariant.color) }
+														: {}),
+												},
+											}
+										: {}),
+								}
+							: undefined;
+
 					rootOutput.push(
 						setThemeToken(
 							tokenPath,
@@ -1932,7 +2011,10 @@ export function processColors(
 							references.length > 0 ? [...new Set(references)] : undefined,
 							[...(lightVariant.targets ?? []), ...(darkVariant.targets ?? [])],
 							ROOT_SCOPE,
-							{ schemes },
+							{
+								schemes,
+								...(nativeSchemes ? { native: { schemes: nativeSchemes } } : {}),
+							},
 						),
 					);
 					if (hcLightVariant && hcDarkVariant) {
@@ -1998,12 +2080,15 @@ export function processColors(
 								referencePaths,
 								targets,
 								handler.scope,
-								generated
-									? {
-											color: generated.values,
-											gamutMapped: generated.gamutMapped,
-										}
-									: undefined,
+								{
+									...(generated
+										? {
+												color: generated.values,
+												gamutMapped: generated.gamutMapped,
+											}
+										: {}),
+									...(color ? { native: { color: toNativeColorData(color) } } : {}),
+								},
 							),
 						);
 					}

@@ -1,7 +1,7 @@
 {
   "acidcat": "0.1",
   "title": "CSS Forge",
-  "description": "Generate CSS custom properties, JSON, TypeScript and Style Dictionary tokens from a CSS Forge configuration, and keep the tokens of a design tool in sync with it.",
+  "description": "Generate CSS custom properties, JSON, TypeScript, Style Dictionary, and Swift design tokens from a CSS Forge configuration, and keep the tokens of a design tool in sync with it.",
   "targets": {
     "cli": {
       "surfaces": [
@@ -3571,7 +3571,7 @@
       "idempotent": true
     },
     "tokens.build": {
-      "description": "Generate the outputs of a CSS Forge configuration and write them to files: CSS custom properties, JSON, TypeScript and Style Dictionary tokens. Every output is generated before the first file is written, so an invalid configuration leaves the previous files in place. The result lists the files written and the warnings of the configuration.",
+      "description": "Generate the outputs of a CSS Forge configuration and write them to files: CSS custom properties, JSON, TypeScript, Style Dictionary tokens, and Swift (SwiftUI/UIKit). Every output is generated before the first file is written, so an invalid configuration leaves the previous files in place. The result lists the files written and the warnings of the configuration.",
       "audience": [
         "cli",
         "mcp",
@@ -3612,12 +3612,13 @@
           },
           "mode": {
             "default": "all",
-            "description": "The output to write: one format, or all of them.",
+            "description": "The output to write: one format, or all web formats (css, json, style-dictionary, ts). Select swift explicitly for SwiftUI/UIKit output.",
             "enum": [
               "css",
               "json",
               "ts",
               "style-dictionary",
+              "swift",
               "all"
             ],
             "type": "string"
@@ -3640,6 +3641,12 @@
               "css-reference",
               "resolved"
             ],
+            "type": "string"
+          },
+          "swift": {
+            "default": "./.cssforge/Tokens.swift",
+            "description": "The path of the Swift file.",
+            "minLength": 1,
             "type": "string"
           },
           "ts": {
@@ -3709,7 +3716,8 @@
                     "css",
                     "json",
                     "ts",
-                    "style-dictionary"
+                    "style-dictionary",
+                    "swift"
                   ],
                   "type": "string"
                 },
@@ -3840,7 +3848,8 @@
               "css",
               "json",
               "ts",
-              "style-dictionary"
+              "style-dictionary",
+              "swift"
             ],
             "type": "string"
           },
@@ -3918,7 +3927,8 @@
               "css",
               "json",
               "ts",
-              "style-dictionary"
+              "style-dictionary",
+              "swift"
             ],
             "type": "string"
           }
@@ -4023,12 +4033,13 @@
           },
           "mode": {
             "default": "all",
-            "description": "The output to write: one format, or all of them.",
+            "description": "The output to write: one format, or all web formats (css, json, style-dictionary, ts). Select swift explicitly for SwiftUI/UIKit output.",
             "enum": [
               "css",
               "json",
               "ts",
               "style-dictionary",
+              "swift",
               "all"
             ],
             "type": "string"
@@ -4051,6 +4062,12 @@
               "css-reference",
               "resolved"
             ],
+            "type": "string"
+          },
+          "swift": {
+            "default": "./.cssforge/Tokens.swift",
+            "description": "The path of the Swift file.",
+            "minLength": 1,
             "type": "string"
           },
           "ts": {
@@ -4122,7 +4139,8 @@
                         "css",
                         "json",
                         "ts",
-                        "style-dictionary"
+                        "style-dictionary",
+                        "swift"
                       ],
                       "type": "string"
                     },
