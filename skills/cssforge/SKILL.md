@@ -46,7 +46,9 @@ Do not invent schema fields that are not present in these references or the sour
 - Install the package from npm: `npm install --save-dev @hebilicious/cssforge` (the same
   version is on the secondary JSR channel: `npx jsr add @hebilicious/cssforge`).
 - Run the installed executable directly: `cssforge --mode all` (`npx cssforge` with npm,
-  `pnpm cssforge` with pnpm).
+  `pnpm cssforge` with pnpm) for web outputs (`css`, `json`, `style-dictionary`, `ts`), or
+  `cssforge --mode swift` / `cssforge --mode kotlin` for native Apple (SwiftUI/UIKit) and
+  Android (Jetpack Compose) token files.
 - Wire it into the project's existing task runner (a `package.json` script, a Makefile,
   ...) if the project uses one, and pass `--config` and the output flags its layout needs
   (`references/cli-reference.md`). `cssforge --watch` rebuilds on each config change.

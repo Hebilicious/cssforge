@@ -280,12 +280,14 @@ tools.
 | JSON | `json` | `./.cssforge/output.json` | `--json` | Any tool that reads JSON |
 | Style Dictionary tokens | `style-dictionary` | `./.cssforge/tokens.sd.json` | `--style-dictionary` | Style Dictionary and compatible tools |
 | Swift (SwiftUI / UIKit) | `swift` | `./.cssforge/Tokens.swift` | `--swift` | iOS / Apple apps using SwiftUI `Color`, `CGFloat`, `TimeInterval`, and `Animation` |
+| Kotlin (Jetpack Compose) | `kotlin` | `./.cssforge/Tokens.kt` | `--kotlin` | Android / Compose apps using `Color(0xAARRGGBB)`, `@Immutable` themes, `Dp`, `Int` ms, and `CubicBezierEasing` |
 
 `--mode all` is the default and writes the four web files (`css`, `json`, `style-dictionary`,
-and `ts`). Native formats such as `swift` are opt-in so web-only projects are not polluted
-with extra files; run `cssforge --mode swift` (or `cssforge generate --format swift`) when
-targeting Apple platforms. Style Dictionary has its own section,
-[Style Dictionary JSON](#style-dictionary-json).
+and `ts`). Native formats (`swift` and `kotlin`) are opt-in so web-only projects are not
+polluted with extra files; run `cssforge --mode swift` or `cssforge --mode kotlin` (or
+`cssforge generate --format swift|kotlin`) when targeting Apple or Android platforms. For
+Kotlin, pass `--kotlin-package com.example.tokens` to emit a `package` header. Style
+Dictionary has its own section, [Style Dictionary JSON](#style-dictionary-json).
 
 ### Token objects in TypeScript and JSON
 
@@ -2136,7 +2138,12 @@ the change in a new Kazix note. Keep the original release notes intact.
 You can also use CSS Forge programmatically:
 
 ```typescript
-import { generateCSS, generateStyleDictionaryJSON } from "@hebilicious/cssforge";
+import {
+  generateCSS,
+  generateKotlin,
+  generateStyleDictionaryJSON,
+  generateSwift,
+} from "@hebilicious/cssforge";
 
 // Generate CSS string
 const css = generateCSS(config);
@@ -2149,6 +2156,15 @@ const resolvedTokens = generateStyleDictionaryJSON(config);
 
 // Keep var(--token) as each token's value for usage matching
 const usageTokens = generateStyleDictionaryJSON(config, { valueMode: "css-reference" });
+
+// Generate Swift 6 / SwiftUI + UIKit tokens
+const swift = generateSwift(config, { namespace: "DesignTokens" });
+
+// Generate Kotlin / Jetpack Compose tokens
+const kotlin = generateKotlin(config, {
+  packageName: "com.example.tokens",
+  objectName: "DesignTokens",
+});
 ```
 
 ### Build diagnostics

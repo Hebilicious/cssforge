@@ -1,15 +1,12 @@
+import type { ResolvedToken, ResolveMap } from "../lib.ts";
+import type { NativeColorData, NativeThemeSchemes } from "../modules/colors.ts";
 import {
-	getDirectReferenceTarget,
-	getReferenceTargets,
-	type ResolvedToken,
-	type ResolveMap,
-} from "../lib.ts";
-import {
-	getNativeColor,
-	type NativeColorData,
-	type NativeThemeSchemes,
-	type TokenNativeColor,
-} from "../modules/colors.ts";
+	formatIdentifier,
+	formatNumericLiteral,
+	nativePathSegments,
+	resolveReferencedNativeColor,
+	toIdentifierWords,
+} from "./native.ts";
 
 /** Options for {@link generateSwift}. */
 export interface SwiftOptions {
@@ -100,63 +97,19 @@ const validateSwiftNamespace = (namespace: unknown): string => {
 	return namespace;
 };
 
-/** Splits a token path segment into ASCII-safe identifier words. */
-const toWords = (segment: string): string[] => {
-	const ascii = segment.replace(/[^A-Za-z0-9]+/g, (seq) => {
-		if (/^[-_\s@]+$/.test(seq)) return " ";
-		return (
-			" " +
-			[...seq].map((ch) => `u${(ch.codePointAt(0) ?? 0).toString(16)}`).join(" ") +
-			" "
-		);
-	});
-
-	const words: string[] = [];
-	for (const part of ascii.trim().split(/\s+/)) {
-		if (!part) continue;
-		const split = part
-			.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-			.replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-			.split(" ");
-		for (const word of split) {
-			if (word) words.push(word);
-		}
-	}
-	return words;
-};
-
-const capitalize = (word: string) =>
-	word.length === 0 ? "" : word[0].toUpperCase() + word.slice(1).toLowerCase();
-
-const toSwiftIdentifier = (segment: string, style: "camel" | "pascal"): string => {
-	const words = toWords(segment);
-	if (words.length === 0) return "_token";
-	let raw: string;
-	if (style === "pascal") {
-		raw = words.map(capitalize).join("");
-	} else {
-		raw = words[0].toLowerCase() + words.slice(1).map(capitalize).join("");
-	}
-	if (/^[0-9]/.test(raw)) raw = `_${raw}`;
-	if (SWIFT_KEYWORDS.has(raw)) return `\`${raw}\``;
-	return raw;
-};
-
-const formatNumber = (value: number): string => {
-	const normalized = value === 0 ? 0 : value;
-	return Number.isInteger(normalized) ? `${normalized}` : `${normalized}`;
-};
+const toSwiftIdentifier = (segment: string, style: "camel" | "pascal"): string =>
+	formatIdentifier(toIdentifierWords(segment), style, SWIFT_KEYWORDS);
 
 const formatSeconds = (ms: number): string => {
 	const seconds = Number((ms / 1000).toFixed(6));
-	return formatNumber(seconds);
+	return formatNumericLiteral(seconds);
 };
 
 const formatSwiftStaticColor = ({ floats: [r, g, b, a] }: NativeColorData): string =>
-	`SwiftUI.Color(.sRGB, red: ${formatNumber(r)}, green: ${formatNumber(g)}, blue: ${formatNumber(b)}, opacity: ${formatNumber(a)})`;
+	`SwiftUI.Color(.sRGB, red: ${formatNumericLiteral(r)}, green: ${formatNumericLiteral(g)}, blue: ${formatNumericLiteral(b)}, opacity: ${formatNumericLiteral(a)})`;
 
 const formatSrgbStruct = ({ floats: [r, g, b, a] }: NativeColorData): string =>
-	`SRGBColor(red: ${formatNumber(r)}, green: ${formatNumber(g)}, blue: ${formatNumber(b)}, opacity: ${formatNumber(a)})`;
+	`SRGBColor(red: ${formatNumericLiteral(r)}, green: ${formatNumericLiteral(g)}, blue: ${formatNumericLiteral(b)}, opacity: ${formatNumericLiteral(a)})`;
 
 type SwiftLeaf =
 	| { kind: "color"; sourcePath: string; data: NativeColorData }
@@ -180,20 +133,6 @@ const createScope = (): SwiftScopeNode => ({
 	children: new Map(),
 	leaves: new Map(),
 });
-
-const resolveReferencedNativeColor = (
-	token: ResolvedToken,
-	resolveMap: ResolveMap,
-): TokenNativeColor | undefined => {
-	const own = getNativeColor(token);
-	if (own) return own;
-	const directTarget = getDirectReferenceTarget(token.value, getReferenceTargets(token));
-	if (directTarget) {
-		const referenced = resolveMap.get(directTarget);
-		if (referenced) return getNativeColor(referenced);
-	}
-	return undefined;
-};
 
 const toSwiftLeaf = (
 	token: ResolvedToken,
@@ -236,16 +175,6 @@ const toSwiftLeaf = (
 		};
 	}
 	return undefined;
-};
-
-/** Maps a resolved token sourcePath to its Swift enum path segments + leaf segment. */
-const swiftPathSegments = (sourcePath: string): string[] => {
-	const raw = sourcePath.replaceAll("@", ".").split(".");
-	// Collapse `spacing.custom.<scale>.<key>` -> `spacing.<scale>.<key>` for ergonomic Swift.
-	if (raw[0] === "spacing" && raw[1] === "custom") {
-		return [raw[0], ...raw.slice(2)];
-	}
-	return raw;
 };
 
 const insertLeaf = (
@@ -351,7 +280,7 @@ const renderScope = (
 			}
 			case "cgFloat":
 				lines.push(
-					`${indent}public static let ${name}: CoreGraphics.CGFloat = ${formatNumber(leaf.px)}`,
+					`${indent}public static let ${name}: CoreGraphics.CGFloat = ${formatNumericLiteral(leaf.px)}`,
 				);
 				break;
 			case "timeInterval":
@@ -363,7 +292,7 @@ const renderScope = (
 				const [x1, y1, x2, y2] = leaf.bezier;
 				lines.push(
 					`${indent}public static func ${name}(duration: Foundation.TimeInterval) -> SwiftUI.Animation {`,
-					`${indent}  SwiftUI.Animation.timingCurve(${formatNumber(x1)}, ${formatNumber(y1)}, ${formatNumber(x2)}, ${formatNumber(y2)}, duration: duration)`,
+					`${indent}  SwiftUI.Animation.timingCurve(${formatNumericLiteral(x1)}, ${formatNumericLiteral(y1)}, ${formatNumericLiteral(x2)}, ${formatNumericLiteral(y2)}, duration: duration)`,
 					`${indent}}`,
 				);
 				break;
@@ -402,7 +331,7 @@ export function renderSwiftTokens(
 		if (leaf.kind === "dynamicColor") hasDynamicColors = true;
 		if (leaf.kind === "cgFloat") hasDimensions = true;
 		if (leaf.kind === "timeInterval" || leaf.kind === "timingCurve") hasMotion = true;
-		insertLeaf(root, namespace, swiftPathSegments(token.sourcePath), leaf);
+		insertLeaf(root, namespace, nativePathSegments(token.sourcePath), leaf);
 	}
 
 	const lines: string[] = ["// Generated by CSS Forge. Do not edit manually."];
