@@ -750,12 +750,20 @@ This will generate the following CSS :
 | `hex` | `string` | `"#ff7f50"` |
 | `hex` | `digits` | `"ff7f50"` |
 | `hex` | `number` | `16744272` (`0xff7f50`) |
+| `hex` | `argbString` | `"#ffff7f50"` |
+| `hex` | `argbDigits` | `"ffff7f50"` |
+| `hex` | `argbNumber` | `4294934352` (`0xffff7f50`) |
 | `rgb` | `string` | `"rgb(255 127 80)"` |
 | `rgb` | `array` | `[255, 127, 80]` |
+| `rgb` | `floatArray` | `[1, 0.498039, 0.313725]` |
 
 A format set to `true` generates its CSS value. A color with alpha carries it
-(`#ff7f50aa`, `0xff7f50aa`, `rgb(255 127 80 / 0.667)`, `[255, 127, 80, 0.667]`) unless the
+(`#ff7f50aa`, `0xff7f50aa`, `#aaff7f50`, `0xaaff7f50`, `rgb(255 127 80 / 0.667)`,
+`[255, 127, 80, 0.667]`, `[1, 0.498039, 0.313725, 0.666667]`) unless the
 format sets `alpha`: `true` keeps it, a number from 0 to 1 sets it, `false` rejects the color.
+The ARGB hex outputs always include the leading alpha byte (`ff` when opaque), matching
+Jetpack Compose `Color(0xAARRGGBB)` and Android/Flutter consumers; `rgb.floatArray` emits
+normalized `0..1` sRGB float channels for SwiftUI `Color(.sRGB, ...)` and Apple asset catalogs.
 
 The declaration is the `string` value of `fallback`, or of the first format that has one,
 gated by `@supports not (color: oklch(0% 0 0))` and mirroring the color's `atRule` and

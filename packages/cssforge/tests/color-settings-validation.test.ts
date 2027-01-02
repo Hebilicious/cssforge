@@ -506,3 +506,49 @@ test("generateCSS - rejects settings a gradient variant does not read", () => {
 		`Expected the error to name the variant. Received: ${error.message}`,
 	).toBeTruthy();
 });
+
+test("generateCSS - validates ARGB and floatArray outputs and fallback compatibility", () => {
+	const palette = { value: { coral: { 100: { hex: "#FF7F50" } } } };
+
+	const floatOnHex = {
+		colors: {
+			palette: {
+				...palette,
+				settings: { color: { formats: { hex: { floatArray: true } } } },
+			},
+		},
+	} as unknown as CSSForgeConfig;
+	const argbOnRgb = {
+		colors: {
+			palette: {
+				...palette,
+				settings: { color: { formats: { rgb: { argbNumber: true } } } },
+			},
+		},
+	} as unknown as CSSForgeConfig;
+	const nonBooleanArgb = {
+		colors: {
+			palette: {
+				...palette,
+				settings: { color: { formats: { hex: { argbNumber: "yes" } } } },
+			},
+		},
+	} as unknown as CSSForgeConfig;
+	const argbOnlyFallback = defineConfig({
+		colors: {
+			palette: {
+				...palette,
+				settings: {
+					color: { formats: { hex: { argbNumber: true } }, fallback: "hex" },
+				},
+			},
+		},
+	});
+
+	expect(thrownError(() => generateCSS(floatOnHex)).message).toContain('"argbNumber"');
+	expect(thrownError(() => generateCSS(argbOnRgb)).message).toContain('"floatArray"');
+	expect(thrownError(() => generateCSS(nonBooleanArgb)).message).toContain(
+		'"palette.settings.color.formats.hex.argbNumber"',
+	);
+	expect(thrownError(() => generateCSS(argbOnlyFallback)).message).toContain('"string"');
+});

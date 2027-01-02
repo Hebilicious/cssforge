@@ -21,6 +21,12 @@ export interface HexColorValues {
 	digits?: string;
 	/** The digits as a number in RGBA byte order, such as `0xff7f50aa`. */
 	number?: number;
+	/** The 8-digit ARGB hex string prefixed with `#`, such as `"#ffff7f50"`. */
+	argbString?: string;
+	/** The 8-digit ARGB hex digits without `#`, such as `"ffff7f50"`. */
+	argbDigits?: string;
+	/** The 32-bit unsigned number in ARGB byte order (`0xAARRGGBB`), such as `0xffff7f50`. */
+	argbNumber?: number;
 }
 
 /** The values a token carries for the `rgb` format. */
@@ -29,6 +35,8 @@ export interface RgbColorValues {
 	string?: string;
 	/** The channels, with a fourth element holding the alpha when the color has one. */
 	array?: number[];
+	/** Normalized `0..1` sRGB float channels `[r, g, b]` (or `[r, g, b, a]` when translucent). */
+	floatArray?: number[];
 }
 
 /** The color values a token carries alongside `oklch()`, keyed by format. */

@@ -118,6 +118,12 @@ export interface HexFormatOutputs {
 	digits?: boolean;
 	/** The digits as a number, such as `0xff7f50`. */
 	number?: boolean;
+	/** The 8-digit ARGB hex string prefixed with `#`, such as `"#ffff7f50"`. */
+	argbString?: boolean;
+	/** The 8-digit ARGB hex digits without `#`, such as `"ffff7f50"`. */
+	argbDigits?: boolean;
+	/** The 32-bit unsigned number in ARGB byte order (`0xAARRGGBB`), such as `0xffff7f50`. */
+	argbNumber?: boolean;
 	/** `true` keeps the color's alpha, a 0-1 number sets it, `false` rejects it. @default true */
 	alpha?: boolean | number;
 }
@@ -128,6 +134,8 @@ export interface RgbFormatOutputs {
 	string?: boolean;
 	/** The channels, such as `[255, 127, 80]`. */
 	array?: boolean;
+	/** Normalized `0..1` sRGB float channels `[r, g, b]` (or `[r, g, b, a]` when translucent). */
+	floatArray?: boolean;
 	/** `true` keeps the color's alpha, a 0-1 number sets it, `false` rejects it. @default true */
 	alpha?: boolean | number;
 }
@@ -479,6 +487,7 @@ type ColorFormatValue = string | number | number[];
 /** A color in the sRGB gamut, and whether reaching it took gamut mapping. */
 interface SrgbColor {
 	bytes: number[];
+	floats: number[];
 	alpha: number;
 	mapped: boolean;
 }
@@ -496,11 +505,16 @@ const colorFormatOutputs: {
 		string: (color) => `#${hexDigits(color)}`,
 		digits: (color) => hexDigits(color),
 		number: (color) => Number.parseInt(hexDigits(color), 16),
+		argbString: (color) => `#${argbHexDigits(color)}`,
+		argbDigits: (color) => argbHexDigits(color),
+		argbNumber: (color) => Number.parseInt(argbHexDigits(color), 16),
 	},
 	rgb: {
 		string: (color) => `rgb(${color.bytes.join(" ")}${alphaSuffix(color)})`,
 		array: (color) =>
 			color.alpha === 1 ? color.bytes : [...color.bytes, Number(color.alpha.toFixed(3))],
+		floatArray: (color) =>
+			color.alpha === 1 ? color.floats : [...color.floats, toUnitFloat(color.alpha)],
 	},
 };
 
@@ -540,8 +554,15 @@ const formatOutput = (
 	return table[output](color);
 };
 
-const toChannelByte = (coord: number) =>
-	Math.round(Math.min(Math.max(Number.isNaN(coord) ? 0 : coord, 0), 1) * 255);
+const clampUnit = (coord: number) =>
+	Math.min(Math.max(Number.isNaN(coord) ? 0 : coord, 0), 1);
+
+const toChannelByte = (coord: number) => Math.round(clampUnit(coord) * 255);
+
+const toUnitFloat = (coord: number) => {
+	const rounded = Number(clampUnit(coord).toFixed(6));
+	return rounded === 0 ? 0 : rounded;
+};
 
 const toHexByte = (byte: number) => byte.toString(16).padStart(2, "0");
 
@@ -549,9 +570,11 @@ const toHexByte = (byte: number) => byte.toString(16).padStart(2, "0");
 const toSrgb = (color: Color): SrgbColor => {
 	const srgb = color.to("srgb");
 	const mapped = !srgb.inGamut("srgb");
+	const gamutCoords = srgb.toGamut().coords;
 
 	return {
-		bytes: srgb.toGamut().coords.map(toChannelByte),
+		bytes: gamutCoords.map(toChannelByte),
+		floats: gamutCoords.map(toUnitFloat),
 		alpha: alphaValue(color),
 		mapped,
 	};
@@ -570,6 +593,10 @@ const hexDigits = (color: SrgbColor) =>
 	`${color.bytes.map(toHexByte).join("")}${
 		color.alpha === 1 ? "" : toHexByte(Math.round(color.alpha * 255))
 	}`;
+
+/** The 8-digit ARGB hex digits of the color, with opaque alpha defaulting to `ff`. */
+const argbHexDigits = (color: SrgbColor) =>
+	`${toHexByte(Math.round(color.alpha * 255))}${color.bytes.map(toHexByte).join("")}`;
 
 /** The color a palette value resolves to. */
 const readColor = (value: ColorValueOrString): Color =>
