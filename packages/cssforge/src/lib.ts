@@ -45,6 +45,29 @@ export interface TokenColorFormats {
 	rgb?: RgbColorValues;
 }
 
+/** Resolved color data for one scheme of a paired theme token. */
+export interface ThemeSchemeColor {
+	/** The CSS value for this scheme. */
+	value: string;
+	/** The sRGB values generated for this scheme alongside `oklch()`, keyed by format. */
+	color?: TokenColorFormats;
+	/** Whether this scheme's color is outside sRGB, so its sRGB values were gamut mapped. */
+	gamutMapped?: boolean;
+}
+
+/** Per-scheme resolved color metadata for a paired `lightDark` (and optional `highContrast`) theme token. */
+export interface TokenThemeSchemes {
+	/** The standard light scheme value and resolved color formats. */
+	light: ThemeSchemeColor;
+	/** The standard dark scheme value and resolved color formats. */
+	dark: ThemeSchemeColor;
+	/** High-contrast light and dark scheme values, present when `theme.settings.highContrast` is configured. */
+	highContrast?: {
+		light: ThemeSchemeColor;
+		dark: ThemeSchemeColor;
+	};
+}
+
 /** Options every generated output accepts. */
 export interface GenerateOptions {
 	/** Extra color formats generated alongside `oklch()`, added to the config's. */
@@ -106,6 +129,8 @@ export interface ResolvedToken extends TokenMetadata {
 	color?: TokenColorFormats;
 	/** Whether the color is outside sRGB, so its sRGB values were gamut mapped. */
 	gamutMapped?: boolean;
+	/** Per-scheme resolved color metadata for paired `lightDark` (and optional `highContrast`) theme tokens. */
+	schemes?: TokenThemeSchemes;
 	/**
 	 * The effective wrapper chain this declaration is emitted into, recorded by
 	 * the module that emitted it. Declarations without a wrapper share
@@ -163,6 +188,36 @@ export function withReferenceTargets<T extends ResolvedToken>(
 }
 
 export const getReferenceTargets = (token: ResolvedToken) => referenceTargets.get(token);
+
+const schemeReferenceTargets = new WeakMap<
+	ThemeSchemeColor,
+	readonly (string | undefined)[]
+>();
+
+export function withSchemeReferenceTargets(
+	scheme: ThemeSchemeColor,
+	targets: readonly (string | undefined)[] | undefined,
+): ThemeSchemeColor {
+	if (targets?.some(Boolean)) schemeReferenceTargets.set(scheme, targets);
+	return scheme;
+}
+
+export const getSchemeReferenceTargets = (scheme: ThemeSchemeColor) =>
+	schemeReferenceTargets.get(scheme);
+
+const singleVarCallPattern = /^var\(\s*(--[^\s(),"']+)\s*\)$/;
+
+/**
+ * Returns the canonical token path referenced when `value` is a standalone
+ * `var(--...)` call with one explicit reference target, or `undefined` otherwise.
+ */
+export const getDirectReferenceTarget = (
+	value: string,
+	targets: readonly (string | undefined)[] | undefined,
+): string | undefined =>
+	singleVarCallPattern.test(value.trim()) && targets?.length === 1 && targets[0]
+		? targets[0]
+		: undefined;
 
 /** Every {@link DiagnosticCode}, for the schema of a report. */
 export const diagnosticCodes = [

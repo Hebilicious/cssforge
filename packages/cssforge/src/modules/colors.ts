@@ -12,10 +12,13 @@ import type {
 	GenerateOptions,
 	HexColorValues,
 	RgbColorValues,
+	ThemeSchemeColor,
 	TokenColorFormats,
+	TokenThemeSchemes,
 	Variables,
 } from "../lib.ts";
 import {
+	getDirectReferenceTarget,
 	getResolvedVariablesMap,
 	normalizeTokenPath,
 	type Output,
@@ -25,6 +28,7 @@ import {
 	resolveVariable,
 	scopeOf,
 	withReferenceTargets,
+	withSchemeReferenceTargets,
 	withTokenScope,
 } from "../lib.ts";
 
@@ -270,10 +274,24 @@ export interface LightDarkSettings {
 	colorScheme?: LightDarkColorScheme;
 }
 
+/**
+ * Pairs high-contrast light and dark themes alongside `lightDark`. Emits
+ * `@media (prefers-contrast: more)` overrides at `:root` using `light-dark()`
+ * and exposes 4-way per-scheme color metadata in JSON and Style Dictionary outputs.
+ */
+export interface HighContrastSettings {
+	/** The theme whose values are used in the light color scheme with high contrast. */
+	light: string;
+	/** The theme whose values are used in the dark color scheme with high contrast. */
+	dark: string;
+}
+
 /** Settings read across every theme. */
 export interface ColorThemesSettings {
 	/** Pairs a light and a dark theme into `light-dark()` tokens. */
 	lightDark?: LightDarkSettings;
+	/** Pairs high-contrast light and dark themes alongside `lightDark`. */
+	highContrast?: HighContrastSettings;
 }
 
 /**
@@ -351,6 +369,18 @@ interface LightDark {
 	colorScheme: { scheme: "light" | "dark"; selector: string }[];
 }
 
+/** The validated `theme.settings.highContrast`. */
+interface HighContrast {
+	light: string;
+	dark: string;
+}
+
+/** Validated theme pairings from `theme.settings`. */
+interface ThemePairings {
+	lightDark?: LightDark;
+	highContrast?: HighContrast;
+}
+
 const quotedList = (values: readonly string[]) =>
 	values.map((value) => `"${value}"`).join(", ");
 
@@ -364,46 +394,58 @@ const readPairedThemeName = (value: unknown, path: string, themes: ColorTheme) =
 };
 
 /** Reads `theme.settings`, which only the `{ value, settings }` form of `theme` holds. */
-const readLightDark = (
+const readThemePairings = (
 	theme: ColorConfig["theme"],
 	themes: ColorTheme,
-): LightDark | undefined => {
-	if (!isRecord(theme)) return undefined;
+): ThemePairings => {
+	if (!isRecord(theme)) return {};
 	if (!("value" in theme)) {
 		if ("settings" in theme) {
 			throw new Error(
 				`Invalid configuration at "theme.settings": theme settings need the { value, settings } form. Move the themes into "theme.value".`,
 			);
 		}
-		return undefined;
+		return {};
 	}
 	assertKnownKeys(theme, ["value", "settings"], "theme");
-	assertSettingsKeys(theme.settings, ["lightDark"], "theme.settings");
+	assertSettingsKeys(theme.settings, ["lightDark", "highContrast"], "theme.settings");
 
-	const path = "theme.settings.lightDark";
-	const lightDark = isRecord(theme.settings) ? theme.settings.lightDark : undefined;
-	if (lightDark === undefined) return undefined;
-	if (!isRecord(lightDark)) {
+	const lightDarkPath = "theme.settings.lightDark";
+	const rawLightDark = isRecord(theme.settings) ? theme.settings.lightDark : undefined;
+	const rawHighContrast = isRecord(theme.settings)
+		? theme.settings.highContrast
+		: undefined;
+
+	if (rawLightDark === undefined) {
+		if (rawHighContrast !== undefined) {
+			throw new Error(
+				`Invalid configuration at "theme.settings.highContrast": "highContrast" requires "theme.settings.lightDark".`,
+			);
+		}
+		return {};
+	}
+
+	if (!isRecord(rawLightDark)) {
 		throw new Error(
-			`Invalid configuration at "${path}": expected an object such as { light: "light", dark: "dark" }.`,
+			`Invalid configuration at "${lightDarkPath}": expected an object such as { light: "light", dark: "dark" }.`,
 		);
 	}
-	assertKnownKeys(lightDark, ["light", "dark", "colorScheme"], path);
+	assertKnownKeys(rawLightDark, ["light", "dark", "colorScheme"], lightDarkPath);
 
-	const light = readPairedThemeName(lightDark.light, `${path}.light`, themes);
-	const dark = readPairedThemeName(lightDark.dark, `${path}.dark`, themes);
+	const light = readPairedThemeName(rawLightDark.light, `${lightDarkPath}.light`, themes);
+	const dark = readPairedThemeName(rawLightDark.dark, `${lightDarkPath}.dark`, themes);
 	if (light === dark) {
 		throw new Error(
-			`Invalid configuration at "${path}": "light" and "dark" both name the theme "${light}".`,
+			`Invalid configuration at "${lightDarkPath}": "light" and "dark" both name the theme "${light}".`,
 		);
 	}
 
-	const colorSchemePath = `${path}.colorScheme`;
-	assertSettingsKeys(lightDark.colorScheme, ["light", "dark"], colorSchemePath);
+	const colorSchemePath = `${lightDarkPath}.colorScheme`;
+	assertSettingsKeys(rawLightDark.colorScheme, ["light", "dark"], colorSchemePath);
 	const colorScheme: LightDark["colorScheme"] = [];
-	if (isRecord(lightDark.colorScheme)) {
+	if (isRecord(rawLightDark.colorScheme)) {
 		for (const scheme of ["light", "dark"] as const) {
-			const selector = lightDark.colorScheme[scheme];
+			const selector = rawLightDark.colorScheme[scheme];
 			if (selector === undefined) continue;
 			if (typeof selector !== "string" || selector.trim() === "") {
 				throw new Error(
@@ -414,7 +456,47 @@ const readLightDark = (
 		}
 	}
 
-	return { light, dark, colorScheme };
+	const lightDark: LightDark = { light, dark, colorScheme };
+
+	if (rawHighContrast === undefined) {
+		return { lightDark };
+	}
+
+	const highContrastPath = "theme.settings.highContrast";
+	if (!isRecord(rawHighContrast)) {
+		throw new Error(
+			`Invalid configuration at "${highContrastPath}": expected an object such as { light: "lightHighContrast", dark: "darkHighContrast" }.`,
+		);
+	}
+	assertKnownKeys(rawHighContrast, ["light", "dark"], highContrastPath);
+
+	const hcLight = readPairedThemeName(
+		rawHighContrast.light,
+		`${highContrastPath}.light`,
+		themes,
+	);
+	const hcDark = readPairedThemeName(
+		rawHighContrast.dark,
+		`${highContrastPath}.dark`,
+		themes,
+	);
+	if (hcLight === hcDark) {
+		throw new Error(
+			`Invalid configuration at "${highContrastPath}": "light" and "dark" both name the theme "${hcLight}".`,
+		);
+	}
+	for (const [role, name] of [
+		["light", hcLight],
+		["dark", hcDark],
+	] as const) {
+		if (name === light || name === dark) {
+			throw new Error(
+				`Invalid configuration at "${highContrastPath}.${role}": theme "${name}" is already paired by "${lightDarkPath}".`,
+			);
+		}
+	}
+
+	return { lightDark, highContrast: { light: hcLight, dark: hcDark } };
 };
 
 /** The `color.variant` paths a theme declares. */
@@ -424,21 +506,26 @@ const themeVariantPaths = (theme: ThemeConfig): string[] =>
 	);
 
 /** Rejects paired themes that do not declare the same colors and variants. */
-const assertSamePairedVariants = (themes: ColorTheme, { light, dark }: LightDark) => {
-	const lightPaths = themeVariantPaths(themes[light]);
-	const darkPaths = themeVariantPaths(themes[dark]);
+const assertSamePairedVariants = (
+	themes: ColorTheme,
+	baseTheme: string,
+	otherTheme: string,
+	settingPath: string,
+) => {
+	const basePaths = themeVariantPaths(themes[baseTheme]);
+	const otherPaths = themeVariantPaths(themes[otherTheme]);
 	const missing = [
-		...lightPaths
-			.filter((path) => !darkPaths.includes(path))
-			.map((path) => `theme.${dark}.${path}`),
-		...darkPaths
-			.filter((path) => !lightPaths.includes(path))
-			.map((path) => `theme.${light}.${path}`),
+		...basePaths
+			.filter((path) => !otherPaths.includes(path))
+			.map((path) => `theme.${otherTheme}.${path}`),
+		...otherPaths
+			.filter((path) => !basePaths.includes(path))
+			.map((path) => `theme.${baseTheme}.${path}`),
 	];
 	if (missing.length === 0) return;
 
 	throw new Error(
-		`Invalid configuration at "theme.settings.lightDark": the paired themes "${light}" and "${dark}" must declare the same colors and variants. Missing: ${quotedList(
+		`Invalid configuration at "${settingPath}": the paired themes "${baseTheme}" and "${otherTheme}" must declare the same colors and variants. Missing: ${quotedList(
 			missing,
 		)}.`,
 	);
@@ -614,7 +701,7 @@ const colorForFormat = (
 		// An opaque color has no alpha to represent. A color that carries one is
 		// rejected before generation, so this guard only covers a direct call.
 		if (color.alpha === 1) return color;
-		throw new Error(
+		throw new ColorConfigError(
 			`Invalid color at "${path}": the color carries alpha, but the "${format}" format sets "alpha" to false.`,
 		);
 	}
@@ -1298,6 +1385,12 @@ export function processColors(
 		"palette",
 		paletteSettingsKeys,
 	);
+	const formatsByPath = new Map<string, readonly GeneratedFormat[]>();
+	const effectiveThemeFormats = resolveColorFormatSettings(
+		undefined,
+		paletteSettings,
+		options.colorFormats,
+	).formats;
 
 	for (const [colorName, colorConfig] of Object.entries(paletteConfig.value)) {
 		validateName(colorName, `palette.${colorName}`);
@@ -1358,6 +1451,7 @@ export function processColors(
 						`Invalid color mix at "${path}": an operand has no static color, so the sRGB formats cannot be computed.`,
 					);
 				}
+				formatsByPath.set(path, colorSettings.formats);
 				const generated =
 					color && colorSettings.formats.length > 0
 						? colorToFormats(color, colorSettings.formats, path)
@@ -1491,12 +1585,41 @@ export function processColors(
 	const themes = getThemeConfig(colors.theme);
 
 	if (themes) {
-		const lightDark = readLightDark(colors.theme, themes);
+		const { lightDark, highContrast } = readThemePairings(colors.theme, themes);
 		rootOutput.push(`/* Themes */`);
 		const moduleKey = "theme";
 		const palette = {
 			css: { root: rootOutput.join("\n"), outside: outsideOutput.join("\n") },
 			resolveMap,
+		};
+
+		const tryParseCssColor = (value: string): Color | undefined => {
+			const trimmed = value.trim();
+			if (!trimmed || trimmed.includes("var(")) return undefined;
+			try {
+				return new Color(trimmed);
+			} catch {
+				return undefined;
+			}
+		};
+
+		const resolveFormatsForThemeVariant = (
+			referencePaths: readonly string[] | undefined,
+			directRefPath: string | undefined,
+			activeFormatsByPath: Map<string, readonly GeneratedFormat[]>,
+		): readonly GeneratedFormat[] => {
+			if (directRefPath && activeFormatsByPath.has(directRefPath)) {
+				return activeFormatsByPath.get(directRefPath) ?? [];
+			}
+			if (effectiveThemeFormats.length > 0) return effectiveThemeFormats;
+			if (!referencePaths || referencePaths.length === 0) return [];
+			const merged = new Map<ColorFormat, GeneratedFormat>();
+			for (const refPath of referencePaths) {
+				for (const entry of activeFormatsByPath.get(refPath) ?? []) {
+					if (!merged.has(entry.format)) merged.set(entry.format, entry);
+				}
+			}
+			return [...merged.values()];
 		};
 
 		const assertThemeSettings = (themeName: string, themeConfig: ThemeConfig) => {
@@ -1520,6 +1643,11 @@ export function processColors(
 			}
 		};
 
+		interface ResolvedThemeVariant extends EmittedColor {
+			generated?: { values: TokenColorFormats; gamutMapped: boolean };
+			formats: readonly GeneratedFormat[];
+		}
+
 		/**
 		 * Reads one variant of a theme color at a time, so a mix can reference a
 		 * variant declared before it in the same color.
@@ -1528,6 +1656,8 @@ export function processColors(
 			themeName: string,
 			colorName: string,
 			colorInTheme: ColorInTheme,
+			schemeStaticColors: Map<string, Color> = mixContext.staticColors,
+			activeFormatsByPath: Map<string, readonly GeneratedFormat[]> = formatsByPath,
 		) => {
 			validateName(colorName, `theme.${themeName}.${colorName}`);
 			validateVariableAliases({
@@ -1538,14 +1668,53 @@ export function processColors(
 				variables: colorInTheme.variables,
 				colors: palette,
 			});
+			const activeMixContext: MixContext =
+				schemeStaticColors === mixContext.staticColors
+					? mixContext
+					: { tokens: mixContext.tokens, staticColors: schemeStaticColors };
 
-			return (variantName: string) => {
+			return (variantName: string): ResolvedThemeVariant => {
 				const variantPath = `theme.${themeName}.${colorName}.${variantName}`;
 				validateName(variantName, variantPath);
 				const variantValue = colorInTheme.value[variantName];
-				return isColorMix(variantValue)
-					? readColorMix(variantValue, variantPath, mixContext)
-					: resolveTokenAliases(variantValue, resolvedMap, colorInTheme.variables);
+				if (isColorMix(variantValue)) {
+					const mixed = readColorMix(variantValue, variantPath, activeMixContext);
+					const formats = resolveFormatsForThemeVariant(
+						mixed.referencePaths,
+						undefined,
+						activeFormatsByPath,
+					);
+					const generated =
+						mixed.color && formats.length > 0
+							? colorToFormats(mixed.color, formats, variantPath)
+							: undefined;
+					return { ...mixed, generated, formats };
+				}
+
+				const aliased = resolveTokenAliases(
+					variantValue,
+					resolvedMap,
+					colorInTheme.variables,
+				);
+				const directRefPath = getDirectReferenceTarget(aliased.value, aliased.targets);
+				const staticColor = directRefPath
+					? schemeStaticColors.get(directRefPath)
+					: tryParseCssColor(aliased.value);
+				const formats = resolveFormatsForThemeVariant(
+					aliased.referencePaths,
+					directRefPath,
+					activeFormatsByPath,
+				);
+				const generated =
+					staticColor && formats.length > 0
+						? colorToFormats(staticColor, formats, variantPath)
+						: undefined;
+				return {
+					...aliased,
+					...(staticColor ? { color: staticColor } : {}),
+					generated,
+					formats,
+				};
 			};
 		};
 
@@ -1556,6 +1725,11 @@ export function processColors(
 			referencePaths: string[] | undefined,
 			targets: readonly (string | undefined)[] | undefined,
 			scope: string,
+			extra: {
+				color?: TokenColorFormats;
+				gamutMapped?: boolean;
+				schemes?: TokenThemeSchemes;
+			} = {},
 		) => {
 			const variable = `${key}: ${value};`;
 			resolveMap.set(
@@ -1566,6 +1740,9 @@ export function processColors(
 							key,
 							value,
 							variable,
+							...(extra.color ? { color: extra.color } : {}),
+							...(extra.gamutMapped ? { gamutMapped: true } : {}),
+							...(extra.schemes ? { schemes: extra.schemes } : {}),
 							sourcePath: path,
 							...(referencePaths ? { referencePaths } : {}),
 							type: "color",
@@ -1579,10 +1756,30 @@ export function processColors(
 			return variable;
 		};
 
+		const toSchemeColor = (variant: ResolvedThemeVariant): ThemeSchemeColor =>
+			withSchemeReferenceTargets(
+				{
+					value: variant.value,
+					...(variant.generated ? { color: variant.generated.values } : {}),
+					...(variant.generated?.gamutMapped ? { gamutMapped: true } : {}),
+				},
+				variant.targets,
+			);
+
+		const pairedThemeNames = new Set(
+			lightDark
+				? [
+						lightDark.light,
+						lightDark.dark,
+						...(highContrast ? [highContrast.light, highContrast.dark] : []),
+					]
+				: [],
+		);
+
 		/** Emits the paired themes once at `:root`, as `theme.<color>.<variant>` tokens. */
-		const emitLightDark = (pair: LightDark) => {
+		const emitLightDark = (pair: LightDark, hc?: HighContrast) => {
 			const { light, dark } = pair;
-			for (const themeName of [light, dark]) {
+			const assertNoConditionOnPaired = (themeName: string, settingPath: string) => {
 				assertThemeSettings(themeName, themes[themeName]);
 				const condition = themes[themeName].settings ?? {};
 				const conflicting = ["selector", "atRule"].filter((key) => key in condition);
@@ -1590,68 +1787,182 @@ export function processColors(
 					throw new Error(
 						`Invalid configuration at "theme.${themeName}.settings": ${quotedList(
 							conflicting,
-						)} does not apply to a theme paired by "theme.settings.lightDark", whose tokens are emitted at :root inside light-dark(). Remove it.`,
+						)} does not apply to a theme paired by "${settingPath}", whose tokens are emitted at :root inside light-dark(). Remove it.`,
+					);
+				}
+			};
+			for (const themeName of [light, dark]) {
+				assertNoConditionOnPaired(themeName, "theme.settings.lightDark");
+			}
+			assertSamePairedVariants(themes, light, dark, "theme.settings.lightDark");
+			if (hc) {
+				for (const themeName of [hc.light, hc.dark]) {
+					assertNoConditionOnPaired(themeName, "theme.settings.highContrast");
+					assertSamePairedVariants(
+						themes,
+						light,
+						themeName,
+						"theme.settings.highContrast",
 					);
 				}
 			}
-			assertSamePairedVariants(themes, pair);
 
 			rootOutput.push(`/* Theme: light-dark(${light}, ${dark}) */`);
 			rootOutput.push("color-scheme: light dark;");
 
+			const hcLines: string[] = [];
+			const lightStaticColors = new Map(mixContext.staticColors);
+			const darkStaticColors = new Map(mixContext.staticColors);
+			const hcLightStaticColors = hc ? new Map(mixContext.staticColors) : undefined;
+			const hcDarkStaticColors = hc ? new Map(mixContext.staticColors) : undefined;
+			const lightFormats = new Map(formatsByPath);
+			const darkFormats = new Map(formatsByPath);
+			const hcLightFormats = hc ? new Map(formatsByPath) : undefined;
+			const hcDarkFormats = hc ? new Map(formatsByPath) : undefined;
+
 			for (const [colorName, lightColor] of Object.entries(themes[light].value)) {
 				const darkColor = themes[dark].value[colorName];
+				const hcLightColor = hc ? themes[hc.light].value[colorName] : undefined;
+				const hcDarkColor = hc ? themes[hc.dark].value[colorName] : undefined;
 				const variantNameOnly = lightColor.settings?.variantNameOnly ?? false;
-				if ((darkColor.settings?.variantNameOnly ?? false) !== variantNameOnly) {
-					throw new Error(
-						`Invalid configuration at "theme.${dark}.${colorName}.settings.variantNameOnly": a paired color is named once for both schemes, so it must match "theme.${light}.${colorName}".`,
-					);
+				for (const [otherName, otherColor] of [
+					[dark, darkColor],
+					...(hc && hcLightColor && hcDarkColor
+						? [[hc.light, hcLightColor] as const, [hc.dark, hcDarkColor] as const]
+						: []),
+				] as const) {
+					if ((otherColor.settings?.variantNameOnly ?? false) !== variantNameOnly) {
+						throw new Error(
+							`Invalid configuration at "theme.${otherName}.${colorName}.settings.variantNameOnly": a paired color is named once for both schemes, so it must match "theme.${light}.${colorName}".`,
+						);
+					}
 				}
-				if (
-					Object.hasOwn(themes, colorName) &&
-					colorName !== light &&
-					colorName !== dark
-				) {
+				if (Object.hasOwn(themes, colorName) && !pairedThemeNames.has(colorName)) {
 					throw new Error(
 						`Invalid configuration at "theme.${light}.${colorName}": the paired color "${colorName}" emits its tokens at "theme.${colorName}.<variant>", where the theme "${colorName}" emits "theme.${colorName}.<color>.<variant>", so the JSON and reference paths would mix. Rename the color or the theme.`,
 					);
 				}
 
 				rootOutput.push(`/* ${colorName} */`);
-				const readLight = themeColorReader(light, colorName, lightColor);
-				const readDark = themeColorReader(dark, colorName, darkColor);
+				if (hc) hcLines.push(`/* ${colorName} */`);
+
+				const readLight = themeColorReader(
+					light,
+					colorName,
+					lightColor,
+					lightStaticColors,
+					lightFormats,
+				);
+				const readDark = themeColorReader(
+					dark,
+					colorName,
+					darkColor,
+					darkStaticColors,
+					darkFormats,
+				);
+				const readHcLight =
+					hc && hcLightColor && hcLightStaticColors && hcLightFormats
+						? themeColorReader(
+								hc.light,
+								colorName,
+								hcLightColor,
+								hcLightStaticColors,
+								hcLightFormats,
+							)
+						: undefined;
+				const readHcDark =
+					hc && hcDarkColor && hcDarkStaticColors && hcDarkFormats
+						? themeColorReader(
+								hc.dark,
+								colorName,
+								hcDarkColor,
+								hcDarkStaticColors,
+								hcDarkFormats,
+							)
+						: undefined;
+
 				for (const variantName of Object.keys(lightColor.value)) {
 					const lightVariant = readLight(variantName);
 					const darkVariant = readDark(variantName);
+					const hcLightVariant = readHcLight?.(variantName);
+					const hcDarkVariant = readHcDark?.(variantName);
+
+					const tokenPath = `${moduleKey}.${colorName}.${variantName}`;
+					if (lightVariant.color) lightStaticColors.set(tokenPath, lightVariant.color);
+					if (darkVariant.color) darkStaticColors.set(tokenPath, darkVariant.color);
+					if (hcLightVariant?.color && hcLightStaticColors)
+						hcLightStaticColors.set(tokenPath, hcLightVariant.color);
+					if (hcDarkVariant?.color && hcDarkStaticColors)
+						hcDarkStaticColors.set(tokenPath, hcDarkVariant.color);
+					lightFormats.set(tokenPath, lightVariant.formats);
+					darkFormats.set(tokenPath, darkVariant.formats);
+					if (hcLightVariant && hcLightFormats)
+						hcLightFormats.set(tokenPath, hcLightVariant.formats);
+					if (hcDarkVariant && hcDarkFormats)
+						hcDarkFormats.set(tokenPath, hcDarkVariant.formats);
+
 					const references = [
 						...(lightVariant.referencePaths ?? []),
 						...(darkVariant.referencePaths ?? []),
+						...(hcLightVariant?.referencePaths ?? []),
+						...(hcDarkVariant?.referencePaths ?? []),
 					];
 					const key = variantNameOnly
 						? `--${variantName}`
 						: `--${moduleKey}-${colorName}-${variantName}`;
+
+					const schemes: TokenThemeSchemes = {
+						light: toSchemeColor(lightVariant),
+						dark: toSchemeColor(darkVariant),
+						...(hcLightVariant && hcDarkVariant
+							? {
+									highContrast: {
+										light: toSchemeColor(hcLightVariant),
+										dark: toSchemeColor(hcDarkVariant),
+									},
+								}
+							: {}),
+					};
+
 					rootOutput.push(
 						setThemeToken(
-							`${moduleKey}.${colorName}.${variantName}`,
+							tokenPath,
 							key,
 							`light-dark(${lightVariant.value}, ${darkVariant.value})`,
 							references.length > 0 ? [...new Set(references)] : undefined,
 							[...(lightVariant.targets ?? []), ...(darkVariant.targets ?? [])],
 							ROOT_SCOPE,
+							{ schemes },
 						),
 					);
+					if (hcLightVariant && hcDarkVariant) {
+						hcLines.push(
+							`${key}: light-dark(${hcLightVariant.value}, ${hcDarkVariant.value});`,
+						);
+					}
 				}
 			}
 
 			for (const { scheme, selector } of pair.colorScheme) {
 				outsideOutput.push(`${selector} {`, `  color-scheme: ${scheme};`, "}");
 			}
+
+			if (hc && hcLines.some((line) => line.startsWith("--"))) {
+				outsideOutput.push(
+					"@media (prefers-contrast: more) {",
+					"  :root {",
+					`    /* Theme: high-contrast light-dark(${hc.light}, ${hc.dark}) */`,
+					...hcLines.map((line) => `    ${line}`),
+					"  }",
+					"}",
+				);
+			}
 		};
 
 		let lightDarkEmitted = false;
 		for (const [themeName, themeConfig] of Object.entries(themes)) {
-			if (lightDark && (themeName === lightDark.light || themeName === lightDark.dark)) {
-				if (!lightDarkEmitted) emitLightDark(lightDark);
+			if (lightDark && pairedThemeNames.has(themeName)) {
+				if (!lightDarkEmitted) emitLightDark(lightDark, highContrast);
 				lightDarkEmitted = true;
 				continue;
 			}
@@ -1671,18 +1982,28 @@ export function processColors(
 					const variantNameOnly = colorInTheme.settings?.variantNameOnly ?? false;
 					const readVariant = themeColorReader(themeName, colorName, colorInTheme);
 					for (const variantName of Object.keys(colorInTheme.value)) {
-						const { value, referencePaths, targets } = readVariant(variantName);
+						const { value, referencePaths, targets, color, generated, formats } =
+							readVariant(variantName);
+						const tokenPath = `${moduleKey}.${themeName}.${colorName}.${variantName}`;
+						if (color) mixContext.staticColors.set(tokenPath, color);
+						formatsByPath.set(tokenPath, formats);
 						const key = variantNameOnly
 							? `--${variantName}`
 							: `--${moduleKey}-${themeName}-${colorName}-${variantName}`;
 						handler.pushVariable(
 							setThemeToken(
-								`${moduleKey}.${themeName}.${colorName}.${variantName}`,
+								tokenPath,
 								key,
 								value,
 								referencePaths,
 								targets,
 								handler.scope,
+								generated
+									? {
+											color: generated.values,
+											gamutMapped: generated.gamutMapped,
+										}
+									: undefined,
 							),
 						);
 					}
