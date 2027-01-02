@@ -1,19 +1,20 @@
 {
-  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": [
-      "ES2023",
-      "DOM"
-    ]
+    "target": "esnext",
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
   },
   "include": [
-    "scripts/**/*.ts",
-    "cssforge.config.ts",
-    ".vitepress/**/*.ts"
-  ],
-  "references": [
-    {
-      "path": "../cssforge"
-    }
+    "src",
+    "pages",
+    "test",
+    "vite.config.ts",
+    "cssforge.config.ts"
   ]
 }

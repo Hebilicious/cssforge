@@ -1,6 +1,7 @@
-.vitepress/cache
-.vitepress/dist
+dist
+.cloudflare
 .cssforge
+.fonts
 docs.md
 contributing.md
 guide/*.md

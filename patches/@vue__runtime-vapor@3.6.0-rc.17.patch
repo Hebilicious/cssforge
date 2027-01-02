@@ -1,0 +1,24 @@
+diff --git a/dist/runtime-vapor.esm-bundler.js b/dist/runtime-vapor.esm-bundler.js
+index 31d20fcd529cdd8a76634de325aded4b0a5c0d26..b5733ea06bebf53413b2e6aff3a6b108b6fc64c2 100644
+--- a/dist/runtime-vapor.esm-bundler.js
++++ b/dist/runtime-vapor.esm-bundler.js
+@@ -5415,6 +5415,8 @@ function defineVaporAsyncComponent(source) {
+ 		__asyncLoader: load,
+ 		__asyncHydrate(el, instance, hydrate) {
+ 			if (!isHydrating$1) return;
++			// Patched until a Vue release has https://github.com/vuejs/core/pull/16538: then remove patches/@vue__runtime-vapor@3.6.0-rc.17.patch.
++			markAsyncBoundary(instance);
+ 			const last = locateUnitEnd(el);
+ 			let nodes = el;
+ 			if (el !== last) {
+@@ -5445,8 +5447,9 @@ function defineVaporAsyncComponent(source) {
+ 		},
+ 		setup() {
+ 			const instance = currentInstance;
+-			markAsyncBoundary(instance);
+ 			const placeholder = instance.block;
++			// Patched until a Vue release has https://github.com/vuejs/core/pull/16538: then remove patches/@vue__runtime-vapor@3.6.0-rc.17.patch.
++			if (!placeholder) markAsyncBoundary(instance);
+ 			let frag;
+ 			if (isHydrating$1 && isDynamicFragment(placeholder)) {
+ 				frag = placeholder;

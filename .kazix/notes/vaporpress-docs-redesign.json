@@ -1,0 +1,7 @@
+{
+  "summary": "Migrate and redesign the documentation website on VaporPress with a recreated animated forge hero SVG.",
+  "kind": "internal",
+  "changes": {
+    "tooling": "patch"
+  }
+}
