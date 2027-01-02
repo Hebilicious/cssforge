@@ -5,6 +5,7 @@ import type {
 	GenerateOptions,
 	ThemeSchemeColor,
 	TokenColorFormats,
+	TokenNumeric,
 	TokenThemeSchemes,
 } from "./lib.ts";
 import {
@@ -34,6 +35,8 @@ type CssValue = {
 	gamutMapped?: boolean;
 	/** Per-scheme resolved color metadata for paired `lightDark` (and optional `highContrast`) theme tokens. */
 	schemes?: TokenThemeSchemes;
+	/** Parsed numeric metadata for static lengths, motion durations, and cubic-Bézier easings. */
+	numeric?: TokenNumeric;
 };
 
 type ForgeValue = {
@@ -79,6 +82,8 @@ type StyleDictionaryToken = {
 		gamutMapped?: boolean;
 		/** Per-scheme resolved color metadata for paired `lightDark` (and optional `highContrast`) theme tokens. */
 		schemes?: TokenThemeSchemes;
+		/** Parsed numeric metadata for static lengths, motion durations, and cubic-Bézier easings. */
+		numeric?: TokenNumeric;
 		sourcePath: string;
 		referencePaths?: string[];
 	};
@@ -88,6 +93,7 @@ type StyleDictionaryToken = {
 	$color?: TokenColorFormats;
 	$gamutMapped?: boolean;
 	$schemes?: TokenThemeSchemes;
+	$numeric?: TokenNumeric;
 };
 
 type StyleDictionaryValue = {
@@ -300,6 +306,7 @@ export function createForgeValues(
 					...(token.color ? { color: token.color } : {}),
 					...(token.gamutMapped ? { gamutMapped: true } : {}),
 					...(token.schemes ? { schemes: token.schemes } : {}),
+					...(token.numeric ? { numeric: token.numeric } : {}),
 				},
 			] satisfies Input,
 	);
@@ -568,6 +575,7 @@ export function generateStyleDictionaryJSON(
 				...(token.color ? { color: token.color } : {}),
 				...(token.gamutMapped ? { gamutMapped: true } : {}),
 				...(resolvedSchemes ? { schemes: resolvedSchemes } : {}),
+				...(token.numeric ? { numeric: token.numeric } : {}),
 				sourcePath: toStyleDictionaryPath(token.sourcePath),
 				...(referencePaths ? { referencePaths } : {}),
 			},
@@ -577,6 +585,7 @@ export function generateStyleDictionaryJSON(
 			...(token.color ? { $color: token.color } : {}),
 			...(token.gamutMapped ? { $gamutMapped: true } : {}),
 			...(resolvedSchemes ? { $schemes: resolvedSchemes } : {}),
+			...(token.numeric ? { $numeric: token.numeric } : {}),
 		};
 		const nestedObject = createNestedStyleDictionaryObject(
 			outputPath.split("."),

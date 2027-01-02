@@ -68,6 +68,19 @@ export interface TokenThemeSchemes {
 	};
 }
 
+/** Cubic Bézier control points `[x1, y1, x2, y2]`. */
+export type CubicBezierPoints = [x1: number, y1: number, x2: number, y2: number];
+
+/** Parsed numeric metadata for static dimensions and motion tokens. */
+export interface TokenNumeric {
+	/** Resolved pixel value for a static `px` or `rem` length (using the configured `rem` base, default 16). */
+	px?: number;
+	/** Resolved duration in milliseconds for a motion duration token. */
+	ms?: number;
+	/** Parsed cubic-Bézier control points `[x1, y1, x2, y2]` for a `cubic-bezier()` or CSS easing keyword. */
+	cubicBezier?: CubicBezierPoints;
+}
+
 /** Options every generated output accepts. */
 export interface GenerateOptions {
 	/** Extra color formats generated alongside `oklch()`, added to the config's. */
@@ -131,6 +144,8 @@ export interface ResolvedToken extends TokenMetadata {
 	gamutMapped?: boolean;
 	/** Per-scheme resolved color metadata for paired `lightDark` (and optional `highContrast`) theme tokens. */
 	schemes?: TokenThemeSchemes;
+	/** Parsed numeric metadata for static lengths, motion durations, and cubic-Bézier easings. */
+	numeric?: TokenNumeric;
 	/**
 	 * The effective wrapper chain this declaration is emitted into, recorded by
 	 * the module that emitted it. Declarations without a wrapper share

@@ -1,14 +1,17 @@
 import {
 	assertSettingsKeys,
+	parseStaticLengthPx,
 	pxToRem,
 	unreadSettings,
 	validateName,
 	validateVariableAliases,
 } from "../helpers.ts";
 import {
+	getDirectReferenceTarget,
 	getResolvedVariablesMap,
 	type Output,
 	resolveTokenAliases,
+	type TokenNumeric,
 	type Variables,
 	withReferenceTargets,
 } from "../lib.ts";
@@ -99,6 +102,11 @@ export function processPrimitives(config: {
 		: null;
 	const spacingVariables = config.spacing ? processSpacing(config.spacing) : null;
 	const motionVariables = config.motion ? processMotion(config.motion) : null;
+	const lookupReferencedNumeric = (path: string): TokenNumeric | undefined =>
+		spacingVariables?.resolveMap.get(path)?.numeric ??
+		motionVariables?.resolveMap.get(path)?.numeric ??
+		typographyVariables?.resolveMap.get(path)?.numeric ??
+		colorVariables?.resolveMap.get(path)?.numeric;
 	for (const [primitiveName, primitive] of Object.entries(config.primitives)) {
 		validateName(primitiveName, `${moduleKey}.${primitiveName}`);
 		assertSettingsKeys(
@@ -146,6 +154,15 @@ export function processPrimitives(config: {
 						targets,
 					} = resolveTokenAliases(convertedValue, resolvedMap, variables);
 
+					const directPx = parseStaticLengthPx(propValue, settings.rem ?? 16, false);
+					const directRefPath = getDirectReferenceTarget(resolvedValue, targets);
+					const numeric =
+						directPx !== undefined
+							? { px: directPx }
+							: directRefPath
+								? lookupReferencedNumeric(directRefPath)
+								: undefined;
+
 					const key = `--${primitiveName}-${variantName}-${propName}`;
 					const variable = `${key}: ${resolvedValue};`;
 					cssOutput.push(variable);
@@ -156,6 +173,7 @@ export function processPrimitives(config: {
 								key,
 								value: resolvedValue,
 								variable,
+								...(numeric ? { numeric } : {}),
 								sourcePath: `${moduleKey}.${primitiveName}.${variantName}.${propName}`,
 								...(referencePaths ? { referencePaths } : {}),
 								type: "component",

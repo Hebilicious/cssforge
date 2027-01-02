@@ -663,6 +663,7 @@ test("cli - style-dictionary and all modes write their declared outputs", async 
 		expect(existsSync(styleDictionaryOutput)).toEqual(true);
 		expect(Object.keys(legacyJson.spacing.custom.size["2"]).sort()).toEqual([
 			"key",
+			"numeric",
 			"value",
 			"variable",
 		]);

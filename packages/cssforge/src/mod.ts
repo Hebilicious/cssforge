@@ -24,6 +24,7 @@ export type { CSSForgeConfig };
 export type { StyleDictionaryJSONOptions } from "./generator.ts";
 export type {
 	ColorFormat,
+	CubicBezierPoints,
 	Diagnostic,
 	DiagnosticCode,
 	GenerateOptions,
@@ -31,6 +32,7 @@ export type {
 	RgbColorValues,
 	ThemeSchemeColor,
 	TokenColorFormats,
+	TokenNumeric,
 	TokenThemeSchemes,
 } from "./lib.ts";
 export type { LoadedConfig } from "./loader.ts";

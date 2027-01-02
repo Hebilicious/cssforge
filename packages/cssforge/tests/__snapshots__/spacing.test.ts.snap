@@ -71,6 +71,9 @@ exports[`processSpacing - combines fluid and custom spacing 2`] = `
     "spacing.custom.gap.1",
     {
       "key": "--spacing-gap-1",
+      "numeric": {
+        "px": 4,
+      },
       "sourcePath": "spacing.custom.gap.1",
       "tier": "primitive",
       "type": "spacing",
@@ -82,6 +85,9 @@ exports[`processSpacing - combines fluid and custom spacing 2`] = `
     "spacing.custom.gap.2",
     {
       "key": "--spacing-gap-2",
+      "numeric": {
+        "px": 8,
+      },
       "sourcePath": "spacing.custom.gap.2",
       "tier": "primitive",
       "type": "spacing",
@@ -173,6 +179,9 @@ exports[`processSpacing - generates correct spacing scale 2`] = `
     "spacing.custom.size.1",
     {
       "key": "--spacing-size-1",
+      "numeric": {
+        "px": 4,
+      },
       "sourcePath": "spacing.custom.size.1",
       "tier": "primitive",
       "type": "spacing",
@@ -184,6 +193,9 @@ exports[`processSpacing - generates correct spacing scale 2`] = `
     "spacing.custom.size.2",
     {
       "key": "--spacing-size-2",
+      "numeric": {
+        "px": 8,
+      },
       "sourcePath": "spacing.custom.size.2",
       "tier": "primitive",
       "type": "spacing",
@@ -195,6 +207,9 @@ exports[`processSpacing - generates correct spacing scale 2`] = `
     "spacing.custom.size.3",
     {
       "key": "--spacing-size-3",
+      "numeric": {
+        "px": 12,
+      },
       "sourcePath": "spacing.custom.size.3",
       "tier": "primitive",
       "type": "spacing",
@@ -206,6 +221,9 @@ exports[`processSpacing - generates correct spacing scale 2`] = `
     "spacing.custom.size.s",
     {
       "key": "--spacing-size-s",
+      "numeric": {
+        "px": 16,
+      },
       "sourcePath": "spacing.custom.size.s",
       "tier": "primitive",
       "type": "spacing",
@@ -333,6 +351,9 @@ exports[`processSpacing - handles settings 2`] = `
     "spacing.custom.size.1",
     {
       "key": "--spacing-size-1",
+      "numeric": {
+        "px": 16,
+      },
       "sourcePath": "spacing.custom.size.1",
       "tier": "primitive",
       "type": "spacing",
@@ -344,6 +365,9 @@ exports[`processSpacing - handles settings 2`] = `
     "spacing.custom.size.2",
     {
       "key": "--spacing-size-2",
+      "numeric": {
+        "px": 8,
+      },
       "sourcePath": "spacing.custom.size.2",
       "tier": "primitive",
       "type": "spacing",
@@ -355,6 +379,9 @@ exports[`processSpacing - handles settings 2`] = `
     "spacing.custom.scale.md",
     {
       "key": "--spacing-scale-md",
+      "numeric": {
+        "px": 8,
+      },
       "sourcePath": "spacing.custom.scale.md",
       "tier": "primitive",
       "type": "spacing",
@@ -366,6 +393,9 @@ exports[`processSpacing - handles settings 2`] = `
     "spacing.custom.scale.lg",
     {
       "key": "--spacing-scale-lg",
+      "numeric": {
+        "px": 12,
+      },
       "sourcePath": "spacing.custom.scale.lg",
       "tier": "primitive",
       "type": "spacing",

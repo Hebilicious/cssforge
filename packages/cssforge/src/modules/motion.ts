@@ -1,5 +1,12 @@
 import { assertSettingsKeys, validateName } from "../helpers.ts";
-import type { Diagnostic, DiagnosticCode, Output, ResolveMap } from "../lib.ts";
+import type {
+	CubicBezierPoints,
+	Diagnostic,
+	DiagnosticCode,
+	Output,
+	ResolveMap,
+	TokenNumeric,
+} from "../lib.ts";
 
 /**
  * Settings for a group of durations.
@@ -70,7 +77,7 @@ const KEYWORD_CURVES: Record<string, BezierPoints> = {
 	"ease-in-out": [0.42, 0, 0.58, 1],
 };
 
-type BezierPoints = [x1: number, y1: number, x2: number, y2: number];
+type BezierPoints = CubicBezierPoints;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
@@ -227,7 +234,11 @@ export function processMotion(motion: MotionConfig): Output {
 		kind: "duration" | "easing",
 		code: DiagnosticCode,
 		readSettings: (group: Record<string, unknown>, path: string) => S,
-		check: (value: unknown, path: string, settings: S) => string | undefined,
+		check: (
+			value: unknown,
+			path: string,
+			settings: S,
+		) => { message?: string; numeric?: TokenNumeric },
 	) => {
 		if (config[kind] === undefined) return;
 		const kindPath = `${moduleKey}.${kind}`;
@@ -242,7 +253,7 @@ export function processMotion(motion: MotionConfig): Output {
 			for (const [name, value] of Object.entries(tokens)) {
 				const path = `${groupPath}.${name}`;
 				validateName(name, path);
-				const message = check(value, path, settings);
+				const { message, numeric } = check(value, path, settings);
 				if (message) diagnostics.push({ code, severity: "warning", path, message });
 				const key = `--${moduleKey}-${kind}-${groupName}-${name}`;
 				const variable = `${key}: ${value};`;
@@ -251,6 +262,7 @@ export function processMotion(motion: MotionConfig): Output {
 					variable,
 					key,
 					value: String(value),
+					...(numeric ? { numeric } : {}),
 					sourcePath: path,
 					type: kind,
 					tier: "primitive",
@@ -272,11 +284,15 @@ export function processMotion(motion: MotionConfig): Output {
 		},
 		(value, path, long) => {
 			const ms = readDuration(value, path);
+			const numeric: TokenNumeric = { ms };
 			const limit = long ? MAX_LONG_DURATION_MS : MAX_UI_DURATION_MS;
-			if (ms <= limit) return undefined;
-			return long
-				? `Motion duration ${path} is ${formatMs(ms)}, over the ${limit}ms a modal or drawer transition should take, even with settings.long. Shorten it.`
-				: `Motion duration ${path} is ${formatMs(ms)}, over the ${limit}ms a UI transition should take. Shorten it, or set the group's settings.long for a modal or drawer, which allows up to ${MAX_LONG_DURATION_MS}ms.`;
+			if (ms <= limit) return { numeric };
+			return {
+				numeric,
+				message: long
+					? `Motion duration ${path} is ${formatMs(ms)}, over the ${limit}ms a modal or drawer transition should take, even with settings.long. Shorten it.`
+					: `Motion duration ${path} is ${formatMs(ms)}, over the ${limit}ms a UI transition should take. Shorten it, or set the group's settings.long for a modal or drawer, which allows up to ${MAX_LONG_DURATION_MS}ms.`,
+			};
 		},
 	);
 
@@ -286,8 +302,12 @@ export function processMotion(motion: MotionConfig): Output {
 		(group, path) => assertSettingsKeys(group.settings, [], path),
 		(value, path) => {
 			const points = readEasing(value, path);
-			if (!points || !isEaseInShaped(points)) return undefined;
-			return `Motion easing ${path} is ease-in shaped: it starts slow and ends fast, which reads as lag on UI. Use an ease-out curve such as cubic-bezier(0.23, 1, 0.32, 1), or an ease-in-out curve such as cubic-bezier(0.77, 0, 0.175, 1) for movement on screen.`;
+			const numeric = points ? { cubicBezier: [...points] as BezierPoints } : undefined;
+			if (!points || !isEaseInShaped(points)) return { numeric };
+			return {
+				numeric,
+				message: `Motion easing ${path} is ease-in shaped: it starts slow and ends fast, which reads as lag on UI. Use an ease-out curve such as cubic-bezier(0.23, 1, 0.32, 1), or an ease-in-out curve such as cubic-bezier(0.77, 0, 0.175, 1) for movement on screen.`,
+			};
 		},
 	);
 

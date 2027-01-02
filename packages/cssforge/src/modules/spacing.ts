@@ -1,6 +1,11 @@
 import type { UtopiaSpaceConfig } from "utopia-core";
 import { calculateSpaceScale } from "utopia-core";
-import { assertSettingsKeys, pxToRem, validateName } from "../helpers.ts";
+import {
+	assertSettingsKeys,
+	parseStaticLengthPx,
+	pxToRem,
+	validateName,
+} from "../helpers.ts";
 import type { Output, ResolveMap } from "../lib.ts";
 
 export interface FluidSpaceConfig {
@@ -120,6 +125,7 @@ export function processSpacing(spacing: SpacingConfig): Output {
 				const convertedValue = settings.pxToRem
 					? pxToRem({ value: scaleValue, rem: settings.rem })
 					: scaleValue;
+				const px = parseStaticLengthPx(scaleValue, settings.rem ?? 16, true);
 				const varName = `--${moduleKey}-${scaleName}-${scaleKey}`;
 				const variable = `${varName}: ${convertedValue};`;
 				cssOutput.push(variable);
@@ -127,6 +133,7 @@ export function processSpacing(spacing: SpacingConfig): Output {
 					variable,
 					key: varName,
 					value: convertedValue,
+					...(px !== undefined ? { numeric: { px } } : {}),
 					sourcePath: `${moduleKey}.custom.${scaleName}.${scaleKey}`,
 					type: "spacing",
 					tier: "primitive",
