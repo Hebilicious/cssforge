@@ -655,3 +655,145 @@ test("generateCSS - a shorthand color may keep a variant named color", () => {
 		generateCSS(config).includes("--palette-coral-color: oklch(100% 0 none);"),
 	).toEqual(true);
 });
+
+test("generateJSON - hex ARGB outputs emit 0xAARRGGBB with opaque alpha 0xff", () => {
+	const config = defineConfig({
+		colors: {
+			palette: {
+				value: { coral: { 100: { hex: "#FF7F50" } } },
+				settings: {
+					color: {
+						formats: {
+							hex: { argbString: true, argbDigits: true, argbNumber: true },
+						},
+					},
+				},
+			},
+		},
+	});
+
+	expect(tokenColor(config)).toEqual({
+		hex: {
+			argbString: "#ffff7f50",
+			argbDigits: "ffff7f50",
+			argbNumber: 0xffff7f50,
+		},
+	});
+	// ARGB outputs produce no CSS string, so no @supports fallback is emitted.
+	expect(generateCSS(config).includes("@supports")).toEqual(false);
+});
+
+test("generateJSON - rgb floatArray emits normalized 0..1 sRGB channels", () => {
+	const config = defineConfig({
+		colors: {
+			palette: {
+				value: {
+					coral: { 100: { hex: "#FF7F50" } },
+					bounds: { black: "#000000", white: "#ffffff" },
+				},
+				settings: {
+					color: {
+						formats: {
+							rgb: { floatArray: true },
+						},
+					},
+				},
+			},
+		},
+	});
+
+	const palette = JSON.parse(generateJSON(config)).palette;
+	expect(palette.coral["100"].color).toEqual({
+		rgb: { floatArray: [1, 0.498039, 0.313725] },
+	});
+	expect(palette.bounds.black.color).toEqual({ rgb: { floatArray: [0, 0, 0] } });
+	expect(palette.bounds.white.color).toEqual({ rgb: { floatArray: [1, 1, 1] } });
+	expect(generateCSS(config).includes("@supports")).toEqual(false);
+});
+
+test("generateJSON, generateTS and generateStyleDictionaryJSON - ARGB and floatArray handle translucent, alpha override, and gamut-mapped OKLCH colors", () => {
+	const config = defineConfig({
+		colors: {
+			palette: {
+				value: {
+					soft: { 100: "rgb(0 0 0 / 12%)" },
+					clear: { 100: "rgb(255 0 0 / 0%)" },
+					vivid: { 100: { oklch: "oklch(70% 0.4 20)" } },
+					overridden: {
+						value: { 100: { hex: "#000000" } },
+						settings: {
+							color: {
+								formats: {
+									hex: {
+										argbString: true,
+										argbDigits: true,
+										argbNumber: true,
+										alpha: 0.5,
+									},
+									rgb: { floatArray: true, alpha: 0.5 },
+								},
+							},
+						},
+					},
+					removed: {
+						value: { 100: { hex: "#FF7F50" } },
+						settings: {
+							color: {
+								formats: { hex: false },
+							},
+						},
+					},
+				},
+				settings: {
+					color: {
+						formats: {
+							hex: { argbString: true, argbDigits: true, argbNumber: true },
+							rgb: { floatArray: true },
+						},
+					},
+				},
+			},
+		},
+	});
+
+	const json = JSON.parse(generateJSON(config)).palette;
+	const ts = generateTS(config);
+	const sd = JSON.parse(generateStyleDictionaryJSON(config)).palette;
+
+	// Translucent 12% black -> alpha byte 0x1f
+	expect(json.soft["100"].color).toEqual({
+		hex: { argbString: "#1f000000", argbDigits: "1f000000", argbNumber: 0x1f000000 },
+		rgb: { floatArray: [0, 0, 0, 0.12] },
+	});
+	// Fully transparent red -> alpha byte 0x00
+	expect(json.clear["100"].color).toEqual({
+		hex: { argbString: "#00ff0000", argbDigits: "00ff0000", argbNumber: 0x00ff0000 },
+		rgb: { floatArray: [1, 0, 0, 0] },
+	});
+	// Explicit alpha override 0.5 on black -> alpha byte 0x80
+	expect(json.overridden["100"].color).toEqual({
+		hex: { argbString: "#80000000", argbDigits: "80000000", argbNumber: 0x80000000 },
+		rgb: { floatArray: [0, 0, 0, 0.5] },
+	});
+	// Per-color removal of inherited hex leaves only rgb.floatArray
+	expect(json.removed["100"].color).toEqual({
+		rgb: { floatArray: [1, 0.498039, 0.313725] },
+	});
+	// Gamut-mapped OKLCH stays in [0, 1] and matches #ffff5464
+	expect(json.vivid["100"].gamutMapped).toEqual(true);
+	expect(json.vivid["100"].color.hex).toEqual({
+		argbString: "#ffff5464",
+		argbDigits: "ffff5464",
+		argbNumber: 0xffff5464,
+	});
+	const vividFloats: number[] = json.vivid["100"].color.rgb.floatArray;
+	expect(vividFloats).toHaveLength(3);
+	for (const channel of vividFloats) {
+		expect(channel >= 0 && channel <= 1).toEqual(true);
+	}
+	// TS and Style Dictionary mirror the same color metadata
+	expect(ts.includes('"argbNumber": 4294923364')).toEqual(true);
+	expect(sd.soft["100"].$color).toEqual(json.soft["100"].color);
+	expect(sd.soft["100"].attributes.color).toEqual(json.soft["100"].color);
+	expect(sd.vivid["100"].$gamutMapped).toEqual(true);
+});

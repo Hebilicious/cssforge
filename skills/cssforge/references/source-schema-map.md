@@ -28,8 +28,10 @@ color output settings.
 
 - `ColorSettings`, `ColorFormatConfig`, `HexFormatOutputs` and `RgbFormatOutputs` in
   `node_modules/@hebilicious/cssforge/src/modules/colors.ts`, re-exported from `mod.ts`.
-- `settings.color.formats` is keyed by format: `hex` produces `string`, `digits` and
-  `number`, `rgb` produces `string` and `array`, and each format takes `alpha`.
+- `settings.color.formats` is keyed by format: `hex` produces `string`, `digits`, `number`,
+  `argbString`, `argbDigits` and `argbNumber` (always 8-digit ARGB with opaque alpha `ff`),
+  `rgb` produces `string`, `array` and `floatArray` (normalized `0..1` sRGB channels), and
+  each format takes `alpha`.
 - `settings.color.fallback` names the format whose `string` value becomes the CSS declaration,
   or `false` for none. Without it, the first format that produces a CSS value is used.
 - A color's `settings` override the palette's per setting; `formats` merge per format and take
