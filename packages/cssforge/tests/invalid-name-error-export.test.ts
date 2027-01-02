@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
 	generateCSS,
 	generateStyleDictionaryJSON,
+	generateSwift,
 	InvalidNameError,
 	processColors,
 	processPrimitives,
@@ -56,6 +57,7 @@ test("InvalidNameError - is reachable through every public entry", () => {
 			"generateStyleDictionaryJSON",
 			() => generateStyleDictionaryJSON(invalidPrimitiveConfig as never),
 		],
+		["generateSwift", () => generateSwift(invalidPrimitiveConfig as never)],
 		["processPrimitives", () => processPrimitives(invalidPrimitiveConfig as never)],
 		[
 			"processColors",

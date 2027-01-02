@@ -17,6 +17,7 @@ import {
 	generateCSS,
 	generateJSON,
 	generateStyleDictionaryJSON,
+	generateSwift,
 	generateTS,
 	getDiagnostics,
 	type ListedToken,
@@ -26,13 +27,13 @@ import type { ColorFormat, Diagnostic, GenerateOptions } from "./lib.ts";
 import { type LoadedConfig, loadConfig } from "./loader.ts";
 
 /** The files CSS Forge can generate. */
-export const outputFormats = ["css", "json", "ts", "style-dictionary"] as const;
+export const outputFormats = ["css", "json", "ts", "style-dictionary", "swift"] as const;
 /** One file CSS Forge can generate. */
 export type OutputFormat = (typeof outputFormats)[number];
 
-/** The output modes: one format, or `all` of them. */
+/** The output modes: one format, or `all` web formats (`css`, `json`, `style-dictionary`, `ts`). */
 export const outputModes = [...outputFormats, "all"] as const;
-/** One format, or `all` of them. */
+/** One format, or `all` web formats. */
 export type OutputMode = (typeof outputModes)[number];
 
 /** The value representations of the Style Dictionary output. */
@@ -46,6 +47,7 @@ export const defaultOutputPaths: Readonly<Record<OutputFormat, string>> = {
 	json: "./.cssforge/output.json",
 	ts: "./.cssforge/output.ts",
 	"style-dictionary": "./.cssforge/tokens.sd.json",
+	swift: "./.cssforge/Tokens.swift",
 };
 
 /** The default configuration path, relative to the working directory. */
@@ -134,6 +136,8 @@ function render(
 				...options,
 				valueMode: settings.styleDictionaryValueMode ?? "resolved",
 			});
+		case "swift":
+			return generateSwift(config, options);
 	}
 }
 
@@ -156,7 +160,7 @@ export async function checkConfig(
 ): Promise<CheckReport> {
 	const { config, dependencies } = await loadForgeConfig(configPath);
 	const diagnostics = generating(configPath, dependencies, () => {
-		for (const format of outputFormats) render(config, format, settings);
+		for (const format of formatsOf("all")) render(config, format, settings);
 		return getDiagnostics(config, { colorFormats: settings.colorFormats ?? [] });
 	});
 	return { diagnostics, dependencies };

@@ -85,13 +85,15 @@ and announce the change in a new release note.
 
 - `--config`: config path (default `./cssforge.config.ts`)
 - `--root`: directory that relative paths resolve against (default: the working directory)
-- `--mode`: `css | json | ts | style-dictionary | all` (default `all`;
-  `build` and `--watch`)
-- `--format`: `css | json | ts | style-dictionary` (default `css`; `generate`)
+- `--mode`: `css | json | ts | style-dictionary | swift | all` (default `all`, which writes
+  the four web formats `css`, `json`, `style-dictionary`, and `ts`; select `swift` explicitly
+  for SwiftUI/UIKit output; `build` and `--watch`)
+- `--format`: `css | json | ts | style-dictionary | swift` (default `css`; `generate`)
 - `--css`: css output path (default `./.cssforge/output.css`)
 - `--json`: json output path (default `./.cssforge/output.json`)
 - `--ts`: ts output path (default `./.cssforge/output.ts`)
 - `--style-dictionary`: Style Dictionary token JSON path (default `./.cssforge/tokens.sd.json`)
+- `--swift`: Swift output path (default `./.cssforge/Tokens.swift`)
 - `--style-dictionary-value-mode`: `resolved | css-reference` (default `resolved`)
 - `--human`, `--agent`, or `--output`/`-o` `human | agent`: text for a person, or JSON (any command)
 - `--color-formats`: sRGB formats generated alongside oklch (`hex`, `rgb`), appended to the
@@ -121,8 +123,12 @@ with npm, `pnpm cssforge` with pnpm):
 
 ## Programmatic API
 
-- `import { generateCSS } from "@hebilicious/cssforge";`
+- `import { generateCSS, generateSwift } from "@hebilicious/cssforge";`
 - `const css = generateCSS(config);`
+- `const swift = generateSwift(config, { namespace: "DesignTokens" });` emits Swift 6 /
+  SwiftUI + UIKit tokens (`Color(.sRGB, ...)`, dynamic `UIColor { traits in ... }` light/dark
+  and high-contrast themes, `CGFloat` static lengths, `TimeInterval` durations, and
+  `Animation.timingCurve(...)` easing helpers)
 - `generateCSS(config, { colorFormats: ["hex", "rgb"] })` adds the extra color formats to
   the ones the config declares
 - `getDiagnostics(config)` returns the build warnings as `{ code, severity, path, message }`,

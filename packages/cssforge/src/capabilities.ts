@@ -167,11 +167,14 @@ const buildInput = z.strictObject({
 	...commonShape,
 	mode: oneOf(outputModes)
 		.default("all")
-		.describe("The output to write: one format, or all of them."),
+		.describe(
+			"The output to write: one format, or all web formats (css, json, style-dictionary, ts). Select swift explicitly for SwiftUI/UIKit output.",
+		),
 	css: outputPath("css", "CSS"),
 	json: outputPath("json", "JSON"),
 	ts: outputPath("ts", "TypeScript"),
 	"style-dictionary": outputPath("style-dictionary", "Style Dictionary token JSON"),
+	swift: outputPath("swift", "Swift"),
 	"style-dictionary-value-mode": styleDictionaryValueMode,
 });
 
@@ -277,6 +280,7 @@ export interface BuildInput extends CommonInput {
 	json: string;
 	ts: string;
 	"style-dictionary": string;
+	swift: string;
 	"style-dictionary-value-mode": StyleDictionaryValueMode;
 }
 
@@ -358,6 +362,7 @@ const buildSettingsOf = (context: ForgeContext, input: BuildInput): BuildSetting
 			json: path(input.json),
 			ts: path(input.ts),
 			"style-dictionary": path(input["style-dictionary"]),
+			swift: path(input.swift),
 		},
 		colorFormats: input["color-formats"],
 		styleDictionaryValueMode: input["style-dictionary-value-mode"],
@@ -384,7 +389,7 @@ export const tokensBuild: Capability<
 > = capability({
 	id: "tokens.build",
 	description:
-		"Generate the outputs of a CSS Forge configuration and write them to files: CSS custom properties, JSON, TypeScript and Style Dictionary tokens. Every output is generated before the first file is written, so an invalid configuration leaves the previous files in place. The result lists the files written and the warnings of the configuration.",
+		"Generate the outputs of a CSS Forge configuration and write them to files: CSS custom properties, JSON, TypeScript, Style Dictionary tokens, and Swift (SwiftUI/UIKit). Every output is generated before the first file is written, so an invalid configuration leaves the previous files in place. The result lists the files written and the warnings of the configuration.",
 	audience: everyone,
 	destructive: true,
 	idempotent: true,
@@ -516,7 +521,7 @@ export const tokensBuilt: EventDefinition<
 export const cssforge: App<ForgeContext> = defineApp<ForgeContext>({
 	title: "CSS Forge",
 	description:
-		"Generate CSS custom properties, JSON, TypeScript and Style Dictionary tokens from a CSS Forge configuration, and keep the tokens of a design tool in sync with it.",
+		"Generate CSS custom properties, JSON, TypeScript, Style Dictionary, and Swift design tokens from a CSS Forge configuration, and keep the tokens of a design tool in sync with it.",
 	targets: {
 		cli: {
 			surfaces: ["cli"],
